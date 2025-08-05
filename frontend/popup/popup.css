@@ -1,0 +1,35 @@
+body {
+  min-width: 250px;
+  min-height: 200px;
+  font-family: Arial, sans-serif;
+  background: #f7f7f7;
+  margin: 0;
+  padding: 10px;
+}
+#root {
+  text-align: center;
+}
+button {
+  margin: 10px 0;
+  padding: 8px 16px;
+  background: #ffb300;
+  border: none;
+  border-radius: 4px;
+  color: #222;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover {
+  background: #ffa000;
+}
+#coupon-list {
+  list-style: none;
+  padding: 0;
+}
+#coupon-list li {
+  background: #fff;
+  margin: 5px 0;
+  padding: 6px;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px #ccc;
+}
