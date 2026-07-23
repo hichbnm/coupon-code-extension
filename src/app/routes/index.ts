@@ -1,6 +1,7 @@
 import express from 'express';
 import { AuthRoutes } from '../modules/auth/auth.route';
 import { CouponExtensionRoutes } from '../modules/couponextension/couponextension.route';
+import { FreeGiftRoutes } from '../modules/freegift/freegift.route';
 
 const router = express.Router();
 
@@ -12,6 +13,10 @@ const moduleRoutes = [
   {
     path: '/auth',
     route: AuthRoutes // Adding AuthRoutes
+  },
+  {
+    path: '/freegift',
+    route: FreeGiftRoutes
   }
 ];
 
