@@ -2,9 +2,14 @@
   "manifest_version": 3,
   "name": "Coupon Extension Starter",
   "version": "1.0",
+  "default_locale": "en",
   "description": "Shows coupons, tries codes, and connects to backend.",
-  "permissions": ["storage", "scripting", "activeTab"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": ["storage", "scripting", "activeTab", "alarms", "notifications", "cookies"],
+  "host_permissions": [
+    "*://*.amazon.com/*",
+    "*://*.walmart.com/*"
+  ],
+  "optional_host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js"
   },
@@ -15,9 +20,10 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"]
+      "js": ["lib/points.js", "lib/gesture-engine.js", "lib/i18n.js", "overlay/overlay.js", "content.js"]
     }
   ],
+  "options_page": "options.html",
   "icons": {
     "128": "icons/icon128.png"
   }

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Coupon Extension Starter",
+    "description": "The extension name."
+  },
+  "extDescription": {
+    "message": "Shows coupons, tries codes, and connects to backend.",
+    "description": "The extension description."
+  },
+  "disclosure": {
+    "message": "Affiliate disclosure: merchants may pay us affiliate commissions.",
+    "description": "Affiliate disclosure line shown in-product."
+  }
+}
