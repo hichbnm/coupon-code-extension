@@ -26,7 +26,50 @@ const MESSAGES = {
     seeFreeStuff: 'Mira los regalos para los que tienes suficientes puntos',
     disclosure: 'Divulgación de afiliados: los comercios pueden pagarnos comisiones de afiliado.'
   },
-  fr: {}, de: {}, pt: {}, it: {}
+  fr: {
+    headlineCount: 'Nous avons {count} coupons — nous parcourons le web pour trouver des codes promo et ne cachons jamais ceux à forte valeur.',
+    foundForCart: 'Nous avons trouvé des coupons pour votre panier.',
+    applyBtn: 'Appliquer les coupons et me donner mes points. Je veux économiser immédiatement et fermer cette fenêtre.',
+    neverSuppress: 'Certaines extensions de coupons acceptent de ne pas afficher certains coupons à forte valeur en échange d’un paiement. Nous ne faisons jamais cela. Nous affichons tous les coupons que nous trouvons.',
+    pointsFooter: 'Vous gagnez des points pour des cadeaux gratuits, échangeables dans notre boutique de cadeaux, rien qu’en cliquant sur Appliquer. Cette fenêtre se rouvrira si un coupon est trouvé.',
+    reopen: 'Cette fenêtre se rouvrira si un coupon est trouvé.',
+    emailPrompt: 'Envoyez votre e-mail pour sécuriser vos points et bonus.',
+    seeFreeStuff: 'Voir les cadeaux pour lesquels vous avez assez de points',
+    disclosure: 'Divulgation d’affiliation : les marchands peuvent nous verser des commissions d’affiliation.'
+  },
+  de: {
+    headlineCount: 'Wir haben {count} Gutscheine — wir durchsuchen das Web nach Promo-Codes und verbergen niemals hochwertige.',
+    foundForCart: 'Wir haben Gutscheine für Ihren Warenkorb gefunden.',
+    applyBtn: 'Gutscheine anwenden und mir meine Punkte geben. Ich möchte sofort sparen und dieses Fenster schließen.',
+    neverSuppress: 'Einige Gutschein-Erweiterungen vereinbaren gegen Bezahlung, bestimmte hochwertige Gutscheine nicht anzuzeigen. Das tun wir niemals. Wir zeigen jeden Gutschein, den wir finden.',
+    pointsFooter: 'Sie erhalten Punkte für Gratisgeschenke, einlösbar in unserem Geschenke-Shop, nur durch Klicken auf Anwenden. Dieses Fenster öffnet sich erneut, wenn ein Gutschein gefunden wird.',
+    reopen: 'Dieses Fenster öffnet sich erneut, wenn ein Gutschein gefunden wird.',
+    emailPrompt: 'Senden Sie Ihre E-Mail, um Ihre Punkte und Boni zu sichern.',
+    seeFreeStuff: 'Sehen Sie die Gratisartikel, für die Sie genug Punkte haben',
+    disclosure: 'Affiliate-Hinweis: Händler zahlen uns möglicherweise Affiliate-Provisionen.'
+  },
+  pt: {
+    headlineCount: 'Temos {count} cupons — pesquisamos na web por códigos promocionais e nunca escondemos os de alto valor.',
+    foundForCart: 'Encontramos cupons para o seu carrinho de compras.',
+    applyBtn: 'Aplicar cupons e também me dar meus pontos. Quero economizar imediatamente e fechar esta janela.',
+    neverSuppress: 'Algumas extensões de cupons concordam em não mostrar certos cupons de alto valor em troca de pagamento. Nunca fazemos isso. Mostramos todos os cupons que encontramos.',
+    pointsFooter: 'Você ganha pontos para presentes grátis, resgatáveis em nossa loja de presentes, apenas por clicar em Aplicar. Esta janela reabrirá se um cupom for encontrado.',
+    reopen: 'Esta janela reabrirá se um cupom for encontrado.',
+    emailPrompt: 'Envie seu e-mail para garantir seus pontos e bônus.',
+    seeFreeStuff: 'Veja os brindes para os quais você tem pontos suficientes',
+    disclosure: 'Divulgação de afiliados: os comerciantes podem nos pagar comissões de afiliados.'
+  },
+  it: {
+    headlineCount: 'Abbiamo {count} coupon — cerchiamo sul web i codici promozionali e non nascondiamo mai quelli di alto valore.',
+    foundForCart: 'Abbiamo trovato coupon per il tuo carrello.',
+    applyBtn: 'Applica i coupon e dammi anche i miei punti. Voglio risparmiare subito e chiudere questa finestra.',
+    neverSuppress: 'Alcune estensioni per coupon accettano di non mostrare certi coupon di alto valore in cambio di un pagamento. Noi non lo facciamo mai. Mostriamo ogni coupon che troviamo.',
+    pointsFooter: 'Ottieni punti per regali gratuiti, riscattabili nel nostro negozio di regali, solo premendo Applica. Questa finestra si riaprirà se viene trovato un coupon.',
+    reopen: 'Questa finestra si riaprirà se viene trovato un coupon.',
+    emailPrompt: 'Invia la tua email per assicurarti punti e bonus.',
+    seeFreeStuff: 'Guarda i regali per cui hai abbastanza punti',
+    disclosure: 'Informativa di affiliazione: i commercianti potrebbero pagarci commissioni di affiliazione.'
+  }
 };
 
 function pickLocale(browserLang) {

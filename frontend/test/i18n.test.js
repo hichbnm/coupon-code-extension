@@ -25,3 +25,21 @@ test('disclosure line is the exact policy phrase in en', () => {
 test('SUPPORTED lists six locales', () => {
   assert.deepStrictEqual(SUPPORTED, ['en', 'es', 'fr', 'de', 'pt', 'it']);
 });
+
+test('all supported locales are fully translated (no fallback to en)', () => {
+  const keys = ['headlineCount', 'foundForCart', 'applyBtn', 'neverSuppress', 'pointsFooter', 'reopen', 'emailPrompt', 'seeFreeStuff', 'disclosure'];
+  for (const loc of ['es', 'fr', 'de', 'pt', 'it']) {
+    for (const k of keys) {
+      const localized = t(k, loc);
+      assert.notStrictEqual(localized, k, `${loc}.${k} missing`);
+      assert.notStrictEqual(localized, t(k, 'en'), `${loc}.${k} should differ from en`);
+    }
+  }
+});
+
+test('each locale disclosure conveys the affiliate-commission meaning', () => {
+  assert.ok(/commission/i.test(t('disclosure', 'fr')));
+  assert.ok(/Provision/i.test(t('disclosure', 'de')));
+  assert.ok(/comiss/i.test(t('disclosure', 'pt')));
+  assert.ok(/commission/i.test(t('disclosure', 'it')));
+});
