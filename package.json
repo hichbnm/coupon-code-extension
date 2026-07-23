@@ -9,7 +9,8 @@
     "build:ext": "node build/build.js",
     "seed:freegifts": "tsc && node dist/scripts/seedFreeGifts.js",
     "seed:coupons": "tsc && node dist/scripts/seedCoupons.js",
-    "test:fe": "node --test \"frontend/test/*.test.js\""
+    "test:fe": "node --test \"frontend/test/*.test.js\"",
+    "test:be": "tsc && node --test \"test/backend/*.test.js\""
   },
   "keywords": [],
   "author": "",
