@@ -386,6 +386,20 @@ function getSiteConfig(domain) {
     const storedEmail = await new Promise(r => chrome.storage.local.get(['userEmail'], v => r(v.userEmail)));
     const hasEmail = !!storedEmail;
 
+    // Real points balance + "free stuff you have enough points for" (best-effort; needs login).
+    const authToken = await new Promise(r => chrome.storage.local.get(['authToken'], v => r(v.authToken)));
+    let pointsBalance = 0; let eligibleItems = [];
+    if (authToken) {
+      try {
+        const rw = await apiJson(`${API_BASE}/couponextension/rewards`, { headers: { Authorization: `Bearer ${authToken}` } });
+        pointsBalance = (rw.data && rw.data.balance) || 0;
+      } catch {}
+      try {
+        const el = await apiJson(`${API_BASE}/freegift/eligible`, { headers: { Authorization: `Bearer ${authToken}` } });
+        eligibleItems = (el.data && el.data.eligible) || [];
+      } catch {}
+    }
+
     const engine = new CE.GestureEngine({
       onInject: () => {
         chrome.runtime.sendMessage({ type: 'AFFILIATE_INJECT', domain, affiliateUrl: affData.affiliateLink });
@@ -396,7 +410,7 @@ function getSiteConfig(domain) {
     function show() {
       engine.show({ merchant: domain, cartItems });
       handle = CE.Overlay.render(document.body, {
-        locale, count, brand: 'CouponSaver', rate, estimate, hasEmail, pointsBalance: 0,
+        locale, count, brand: 'CouponSaver', rate, estimate, hasEmail, pointsBalance, eligibleItems,
         callbacks: {
           onClose: () => { engine.close(); if (handle) handle.destroy(); },
           onEmailSubmit: (email) => { try { chrome.storage.local.set({ userEmail: email }); } catch {} },

@@ -29,6 +29,13 @@
       `<div class="email"><input type="email" placeholder="you@email.com"/><button class="emailbtn">Submit</button></div>
        <div class="footer">${t('emailPrompt')}</div>`;
 
+    // Sidebar body: the collapsed label plus (when expanded) the free stuff the user can afford.
+    const items = Array.isArray(opts.eligibleItems) ? opts.eligibleItems : [];
+    const sideItems = items.length
+      ? '<ul class="side-list">' + items.slice(0, 8).map(i =>
+          `<li>${(i.title || 'Gift')} — ${i.dollarLabel || ''}</li>`).join('') + '</ul>'
+      : '';
+
     shadow.innerHTML = `
       <style>
         *{box-sizing:border-box;}
@@ -56,11 +63,14 @@
         .side{position:absolute;right:100%;top:20px;margin-right:6px;width:44px;height:auto;overflow:hidden;
           background:#fffbe6;border:1px solid #f0e0a0;border-radius:8px;padding:8px;font-size:11px;
           transition:width .2s ease;white-space:nowrap;cursor:default;}
-        .side:hover{width:210px;white-space:normal;}
+        .side:hover{width:230px;white-space:normal;}
+        .side-list{margin:6px 0 0;padding-left:16px;display:none;}
+        .side:hover .side-list{display:block;}
+        .side-list li{margin:2px 0;}
       </style>
       <div class="card">
         <button class="x" title="close">&#10005;</button>
-        <div class="side">${t('seeFreeStuff')}</div>
+        <div class="side">${t('seeFreeStuff')}${sideItems}</div>
         <div class="brand">${opts.brand || 'CouponSaver'}</div>
         <div class="headline">${t('headlineCount', { count })}</div>
         <div class="found">${t('foundForCart')}</div>

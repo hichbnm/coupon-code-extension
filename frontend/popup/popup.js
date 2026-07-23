@@ -1,5 +1,151 @@
 
 // Helper to get the current active tab
+import { addToWatchlist, getPriceHistory, comparePrices, getRewards, redeemRewards, getReferralLinks, fetchCoupons, fetchWatchlist, setAuthToken, trackAffiliate, addReferralLink, saveCoupon, getProfile, updateProfile, changePassword, updateProductPrice, addNewWebsite, addNewProduct, removeReferralLink, removeProductFromWatchlistCE } from '../utils/api.js';
+
+const API_BASE = 'http://localhost:5000/api/v1';
+async function authFetch(path, opts={}) {
+  const token = await new Promise(r=>chrome.storage.local.get(['authToken'],v=>r(v.authToken)));
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers||{}) };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+  return res;
+}
+
+async function restoreAuth() {
+  const data = await new Promise(r=>chrome.storage.local.get(['authToken','userEmail','userId'],v=>r(v)));
+  if (data.authToken) {
+    setAuthToken(data.authToken);
+    document.getElementById('logged-out').style.display='none';
+    document.getElementById('logged-in').style.display='block';
+    document.getElementById('user-email').textContent=data.userEmail||'';
+  enableAppTabs();
+    // If userId missing (e.g., extension reinstalled) try to recover it from JWT payload
+    if (!data.userId) {
+      try {
+        const token = data.authToken;
+        const parts = token.split('.');
+        if (parts.length >= 2) {
+          const payload = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
+          const uid = payload.id || payload._id || (payload.user && (payload.user.id || payload.user._id));
+          if (uid) {
+            await new Promise(r=>chrome.storage.local.set({ userId: uid }, r));
+          }
+        }
+      } catch (e) { /* ignore decode errors */ }
+    }
+  }
+}
+
+async function login(email, password) {
+  const res = await fetch(`${API_BASE}/auth/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email, password }) });
+  if(!res.ok) throw new Error('Login failed');
+  const json = await res.json();
+  const token = json.data?.accessToken || json.accessToken || json.token;
+  const userId = json.data?.userInfo?._id || json.userInfo?._id;
+  if (!token) throw new Error('No token');
+  await new Promise(r=>chrome.storage.local.set({ authToken: token, userEmail: email, userId }, r));
+  setAuthToken(token);
+  document.getElementById('logged-out').style.display='none';
+  document.getElementById('logged-in').style.display='block';
+  document.getElementById('user-email').textContent=email;
+  enableAppTabs();
+}
+
+async function logout() {
+  await new Promise(r=>chrome.storage.local.remove(['authToken','userEmail','userId'], r));
+  setAuthToken(null);
+  document.getElementById('logged-in').style.display='none';
+  document.getElementById('logged-out').style.display='block';
+  disableAppTabs();
+}
+
+function enableAppTabs() {
+  document.getElementById('coupons-tab-btn').disabled=false;
+  document.getElementById('rewards-tab-btn').disabled=false;
+  document.getElementById('profile-tab-btn').disabled=false;
+}
+function disableAppTabs() {
+  document.getElementById('coupons-tab-btn').disabled=true;
+  document.getElementById('rewards-tab-btn').disabled=true;
+  document.getElementById('profile-tab-btn').disabled=true;
+  switchTab('auth-tab');
+}
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.style.display='none');
+  const btn = document.querySelector(`.tab-btn[data-tab="${id}"]`);
+  if(btn) btn.classList.add('active');
+  document.getElementById(id).style.display='block';
+  // When switching to the coupons tab, refresh dynamic data so UI reflects latest state
+  if (id === 'coupons-tab') {
+    // load watchlist, referral links and coupons for current tab
+    try { loadWatchlist(); } catch {};
+    try { loadReferralLinks(); } catch {};
+    try { fetchAndDisplayCouponsForTab(); } catch {};
+    try { loadRewards(); } catch {};
+  }
+  if (id === 'profile-tab') {
+    // Load profile when switching to profile tab
+    try { document.getElementById('load-profile').click(); } catch {};
+  }
+}
+
+// Ensure content script is injected & host permission granted for current tab
+async function ensureContentScript(tab) {
+  try {
+    if (!tab || !tab.url || tab.url.startsWith('chrome://') || tab.url.startsWith('edge://')) return false;
+    const urlObj = new URL(tab.url);
+    const hostParts = urlObj.hostname.split('.');
+    const etld1 = hostParts.slice(-2).join('.');
+    const wildcardPattern = `*://*.${etld1}/*`;
+    const originPattern = `${urlObj.origin}/*`;
+    // Check if we already have permission
+    let hasPerm = await new Promise(r => chrome.permissions.contains({ origins: [originPattern] }, r));
+    if (!hasPerm) {
+      hasPerm = await new Promise(r => chrome.permissions.contains({ origins: [wildcardPattern] }, r));
+    }
+    if (!hasPerm) {
+      let granted = await new Promise(r => chrome.permissions.request({ origins: [originPattern] }, r));
+      if (!granted) {
+        granted = await new Promise(r => chrome.permissions.request({ origins: [wildcardPattern] }, r));
+      }
+      if (!granted) return false;
+    }
+    // Try sending a ping message to see if content script present
+    const ping = () => new Promise(resolve => {
+      let finished = false;
+      try {
+        chrome.tabs.sendMessage(tab.id, { type: 'PING' }, () => {
+          const ok = !chrome.runtime.lastError;
+            finished = true;
+          resolve(ok);
+        });
+        setTimeout(() => { if (!finished) resolve(false); }, 600);
+      } catch { resolve(false); }
+    });
+    if (await ping()) return true;
+    // Inject content script dynamically (attempt 1)
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+    // Wait briefly then ping again
+    await new Promise(r=>setTimeout(r,300));
+    if (await ping()) return true;
+    // Final fallback: inject inline loader that adds module type script (handles ESM)
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => {
+      if (document.getElementById('__coupon_ext_loader')) return;
+      const s = document.createElement('script');
+      s.id='__coupon_ext_loader';
+      s.type='module';
+      s.src=chrome.runtime.getURL('content.js');
+      document.documentElement.appendChild(s);
+    }});
+    await new Promise(r=>setTimeout(r,400));
+    return await ping();
+  } catch (e) {
+    console.warn('ensureContentScript failed', e);
+    return false;
+  }
+}
+
 function getCurrentTab() {
   return new Promise((resolve) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -19,9 +165,25 @@ function displayCoupons(coupons) {
   document.getElementById('status').textContent = '';
   coupons.forEach(coupon => {
     const li = document.createElement('li');
-    li.textContent = coupon.code + ' - ' + (coupon.description || '');
+    // Support multiple possible field names returned by backend or legacy code
+    const title = coupon.couponTitle || coupon.couponTtile || coupon.code || coupon.title || 'Untitled';
+    const desc = coupon.couponText || coupon.description || coupon.text || '';
+    li.innerHTML = `<strong>${title}</strong><span>${desc}</span>`;
     couponList.appendChild(li);
   });
+}
+
+// Fetch coupons for the active tab's domain and render them in the popup
+async function fetchAndDisplayCouponsForTab() {
+  try {
+    const tab = await getCurrentTab();
+    const domain = tab && tab.url ? new URL(tab.url).hostname : null;
+    if (!domain) return;
+    const coupons = await fetchCoupons(domain).catch(()=>[]);
+    displayCoupons(coupons || []);
+  } catch (e) {
+    // ignore
+  }
 }
 
 // Fetch coupons from content script
@@ -30,6 +192,8 @@ async function fetchCouponsFromContentScript() {
   status.textContent = 'Loading...';
   try {
     const tab = await getCurrentTab();
+  const ok = await ensureContentScript(tab);
+  if (!ok) { status.textContent = 'Permission denied or unsupported page.'; return; }
     chrome.tabs.sendMessage(tab.id, { type: 'GET_COUPONS' }, (response) => {
       if (chrome.runtime.lastError) {
         status.textContent = 'Extension not active on this page.';
@@ -46,6 +210,682 @@ async function fetchCouponsFromContentScript() {
   }
 }
 
+function drawPriceHistory(points) {
+  const canvas = document.getElementById('price-history-chart');
+  if (!canvas || !points.length) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Robustly extract numeric prices from various possible shapes
+  const extractNumericFromEntry = (entry) => {
+    // recursively search values for first numeric
+    const stack = [entry];
+    while (stack.length) {
+      const cur = stack.shift();
+      if (cur == null) continue;
+      if (typeof cur === 'number' && Number.isFinite(cur)) return cur;
+      if (typeof cur === 'string' && cur.trim() !== '' && !Number.isNaN(Number(cur))) return Number(cur);
+      if (Array.isArray(cur)) { stack.push(...cur); continue; }
+      if (typeof cur === 'object') { stack.push(...Object.values(cur)); continue; }
+    }
+    return NaN;
+  };
+
+  const prices = points.map(p => extractNumericFromEntry(p)).filter(Number.isFinite);
+  if (!prices.length) return;
+  const min = Math.min(...prices), max = Math.max(...prices);
+  prices.forEach((price, i) => {
+    const x = (i / (prices.length - 1 || 1)) * (canvas.width - 10) + 5;
+    const y = canvas.height - ((price - min) / (max - min || 1)) * (canvas.height - 10) - 5;
+    ctx.fillStyle = '#ff9800';
+    ctx.beginPath();
+    ctx.arc(x,y,3,0,Math.PI*2);
+    ctx.fill();
+    if (i>0) {
+      const prevPrice = prices[i-1];
+      const prevX = ((i-1) / (prices.length - 1 || 1)) * (canvas.width - 10) + 5;
+      const prevY = canvas.height - ((prevPrice - min) / (max - min || 1)) * (canvas.height - 10) - 5;
+      ctx.strokeStyle = '#ffa726';
+      ctx.beginPath();
+      ctx.moveTo(prevX, prevY);
+      ctx.lineTo(x,y);
+      ctx.stroke();
+    }
+  });
+}
+
+async function loadReferralLinks() {
+  try {
+    const links = await getReferralLinks();
+    const ul = document.getElementById('referral-links');
+    ul.innerHTML = '';
+    if (!links || !links.length) {
+      const li = document.createElement('li');
+      li.textContent = '(no referral links configured)';
+      li.style.color = '#666';
+      ul.appendChild(li);
+      return;
+    }
+    links.forEach(l => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = l.link || l.url || '#';
+      a.textContent = l.title || l.link || 'Referral';
+      a.target = '_blank';
+      li.appendChild(a);
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = 'Remove';
+      removeBtn.style.marginLeft = '10px';
+      removeBtn.onclick = async () => {
+        try {
+          await removeReferralLink({ link: l.link });
+          loadReferralLinks(); // Reload after remove
+        } catch (e) {
+          console.error('Failed to remove referral link', e);
+        }
+      };
+      li.appendChild(removeBtn);
+      ul.appendChild(li);
+    });
+  } catch {}
+}
+
+function showToast(msg, ms = 2500) {
+  try {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = 'none'; }, ms);
+  } catch (e) {}
+}
+
+function setPending(el, isPending) {
+  try {
+    if (!el) return;
+    el.disabled = !!isPending;
+    if (isPending) el.dataset.prevText = el.textContent || '';
+    if (isPending && el.tagName === 'BUTTON') el.textContent = 'Please wait...';
+    if (!isPending && el.tagName === 'BUTTON' && el.dataset.prevText) el.textContent = el.dataset.prevText;
+  } catch (e) {}
+}
+
+async function loadRewards() {
+  try {
+    const res = await authFetch('/couponextension/rewards', { method:'GET' });
+  const bal = document.getElementById('rewards-balance');
+  if (!res.ok) {
+      // If not authorized show hint, otherwise show zero
+      if (res.status === 401 || res.status === 403) {
+        bal.textContent = 'Balance: (login to view)';
+      } else {
+        bal.textContent = 'Balance: 0';
+      }
+      return;
+    }
+    const j = await res.json();
+    // Debug server response
+    try { console.debug('loadRewards: server response', j); } catch (e) {}
+    // Coerce balance to a number to handle boolean/string edge-cases
+    let balVal = 0;
+    if (j && j.data && typeof j.data.balance !== 'undefined' && j.data.balance !== null) {
+      const raw = j.data.balance;
+      if (typeof raw === 'number') balVal = raw;
+      else if (typeof raw === 'string') balVal = Number(raw) || 0;
+      else if (typeof raw === 'boolean') balVal = raw ? 1 : 0;
+      else balVal = 0;
+    }
+    bal.textContent = `Points Balance: ${balVal}`;
+    const histDiv = document.getElementById('rewards-history');
+    if (histDiv && j.data?.history) {
+      histDiv.innerHTML = '<h5>Rewards History</h5>' + j.data.history.slice(-5).map(h=>`<div class="hist-row">${new Date(h.createdAt).toLocaleDateString()} +${h.points} (${h.reason})</div>`).join('');
+    }
+  } catch {}
+}
+
+async function loadWatchlist() {
+  try {
+    const store = await new Promise(r=>chrome.storage.local.get(['userId'], v=>r(v)));
+    const uid = store.userId;
+    if(!uid) {
+      console.debug('loadWatchlist: no userId in storage', store);
+      return;
+    }
+    // Use the api helper which returns structured data
+    console.debug('loadWatchlist: fetching watchlist for user', uid);
+    const data = await fetchWatchlist(uid);
+  console.debug('loadWatchlist: fetched data', data);
+  const listEl = document.getElementById('watchlist-list');
+  listEl.innerHTML = '';
+  // Support both: legacy { userWatchList } or direct { userWatchList: {...} } or old server returning { data: { userWatchList }}
+  const payload = data?.data || data;
+  const wl = payload?.userWatchList || payload?.userWatchList || {};
+  const keys = Object.keys(wl || {});
+    if (!keys.length) {
+      const li = document.createElement('li'); li.textContent='(no items in watchlist)'; li.style.color='#666'; listEl.appendChild(li); return;
+    }
+    keys.forEach(k => {
+      const p = wl[k];
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = p.productUrl; a.textContent = `${p.productTitle} - ${p.price||''} ${p.currency||''}`; a.target='_blank';
+      a.addEventListener('click', async (e)=>{
+        e.preventDefault();
+        // track affiliate then open
+        try { const redirect = await trackAffiliate(new URL(p.productUrl).hostname, p.productUrl); if (redirect?.data?.affiliateUrl) { chrome.tabs.create({ url: redirect.data.affiliateUrl }); return; } } catch{}
+        chrome.tabs.create({ url: p.productUrl });
+      });
+      li.appendChild(a);
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = 'Remove';
+      removeBtn.onclick = async () => {
+        try {
+          await removeProductFromWatchlistCE({ productUrl: p.productUrl, userid: uid });
+          loadWatchlist(); // Reload after remove
+        } catch (e) {
+          console.error('Failed to remove from watchlist', e);
+        }
+      };
+      li.appendChild(removeBtn);
+      listEl.appendChild(li);
+    });
+  } catch {}
+}
+
+function initConsent() {
+  const accepted = localStorage.getItem('coupon_ext_consent');
+  if (!accepted) {
+    document.getElementById('consent-container').style.display = 'block';
+  }
+  document.getElementById('consent-accept').onclick = () => {
+    localStorage.setItem('coupon_ext_consent','yes');
+    document.getElementById('consent-container').style.display = 'none';
+  };
+  document.getElementById('consent-decline').onclick = () => {
+    localStorage.setItem('coupon_ext_consent','no');
+    document.getElementById('consent-container').style.display = 'none';
+  };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initConsent();
+  // Restore auth then load user-specific data
+  restoreAuth().then(() => {
+  loadReferralLinks();
+  loadRewards();
+  loadWatchlist();
+  // Load coupons for the active tab so newly submitted coupons are visible
+  fetchAndDisplayCouponsForTab();
+  });
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      if(btn.disabled) return; switchTab(btn.dataset.tab);
+    });
+  });
+  disableAppTabs();
+  const privacyLink = document.getElementById('privacy-link');
+  if (privacyLink) privacyLink.onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('privacy.html') }); };
   document.getElementById('fetch-coupons').onclick = fetchCouponsFromContentScript;
+  document.getElementById('login-btn').onclick = async () => {
+    const email = (document.getElementById('login-email').value||'').trim();
+    const pass = document.getElementById('login-password').value;
+    const status = document.getElementById('status');
+    status.textContent='Logging in...';
+    try { await login(email, pass); status.textContent='Logged in.'; loadRewards(); } catch(e){ status.textContent='Login failed'; }
+  };
+  document.getElementById('signup-btn').onclick = async () => {
+    const status = document.getElementById('status');
+    const first = document.getElementById('signup-first').value.trim();
+    const last = document.getElementById('signup-last').value.trim();
+    const email = document.getElementById('signup-email').value.trim();
+    const pass = document.getElementById('signup-password').value;
+    if(!first||!last||!email||!pass){ status.textContent='Fill all signup fields'; return; }
+    status.textContent='Signing up...';
+    try {
+      const res = await fetch(`${API_BASE}/auth/sign-up`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ firstName:first, lastName:last, email, password: pass }) });
+      if(!res.ok){ status.textContent='Signup failed'; return; }
+      status.textContent='Signup success, logging in...';
+      await login(email, pass);
+  // After signup/login load user-specific data so the Coupons tab shows immediately
+  try { await loadWatchlist(); } catch {};
+  try { await loadReferralLinks(); } catch {};
+  try { await fetchAndDisplayCouponsForTab(); } catch {};
+  try { await loadRewards(); } catch {};
+  status.textContent='Account created & logged in.';
+    } catch { status.textContent='Signup error'; }
+  };
+  document.getElementById('logout-btn').onclick = async () => { await logout(); document.getElementById('status').textContent='Logged out.'; };
+  
+  document.getElementById('apply-coupons').onclick = async () => {
+    const status = document.getElementById('status');
+    status.textContent = 'Applying coupons...';
+    try {
+      const tab = await getCurrentTab();
+  const ok = await ensureContentScript(tab);
+  if (!ok) { status.textContent = 'Permission denied or unsupported page.'; return; }
+      chrome.tabs.sendMessage(tab.id, { type: 'APPLY_COUPONS' }, (response) => {
+        if (chrome.runtime.lastError) {
+          status.textContent = 'Extension not active on this page.';
+          return;
+        }
+        if (!response || !response.best) {
+          status.textContent = 'No successful coupons applied.';
+          return;
+        }
+  const bestDiv = document.getElementById('best-coupon-content');
+  const dPct = response.best.discountPct || response.best.discount || '';
+  const dAbs = response.best.discountAbs ? ` (~${response.best.discountAbs.toFixed(2)})` : '';
+  status.textContent = 'Done.';
+  bestDiv.textContent = `Best Coupon: ${response.best.code} | ${dPct}% off${dAbs}`;
+      });
+    } catch (e) {
+      document.getElementById('status').textContent = 'Error applying coupons.';
+    }
+  };
+  document.getElementById('add-watchlist').onclick = async () => {
+    const status = document.getElementById('status');
+    status.textContent = 'Adding to watchlist...';
+    try {
+      const tab = await getCurrentTab();
+  const ok = await ensureContentScript(tab);
+  if (!ok) { status.textContent = 'Permission denied or unsupported page.'; return; }
+      chrome.tabs.sendMessage(tab.id, { type: 'GET_PRODUCT_INFO' }, async (response) => {
+        if (chrome.runtime.lastError || !response || !response.product) {
+          status.textContent = 'No product info found on this page.';
+          return;
+        }
+        try {
+          const store = await new Promise(r=>chrome.storage.local.get(['userId'], v=>r(v)));
+          const uid = store.userId;
+          if(!uid){ status.textContent='Not logged in (user id missing).'; return; }
+          await addToWatchlist(uid, { url: response.product.url, title: response.product.title, price: response.product.price, image: response.product.image });
+          status.textContent = 'Added to watchlist.';
+          // Refresh watchlist and rewards to reflect server-side persistence and earned points
+          await loadWatchlist();
+          await loadRewards();
+        } catch(e){ status.textContent='Watchlist add failed'; }
+      });
+    } catch (e) {
+      status.textContent = 'Error adding to watchlist.';
+    }
+  };
+  document.getElementById('price-history').onclick = async () => {
+    console.log('Price History button clicked');
+    const status = document.getElementById('status');
+    status.textContent = 'Fetching price history...';
+    try {
+      const tab = await getCurrentTab();
+      console.log('Current tab:', tab);
+      const ok = await ensureContentScript(tab);
+      console.log('Content script ensured:', ok);
+      if (!ok) { status.textContent = 'Permission denied or unsupported page.'; return; }
+      chrome.tabs.sendMessage(tab.id, { type: 'GET_PRODUCT_INFO' }, async (response) => {
+        console.log('GET_PRODUCT_INFO response:', response);
+        if (chrome.runtime.lastError || !response || !response.product) {
+          console.log('No product info or error');
+          status.textContent = 'No product info found on this page.';
+          return;
+        }
+        try {
+          const raw = await getPriceHistory(response.product.url || response.product.id) || [];
+          console.log('Raw price history:', raw);
+          const normalized = (raw || []).map(r => {
+            try {
+              // r may be { price1: { price, timestamp } } or { timestamp, price } or { price }
+              if (!r) return null;
+              if (typeof r === 'object' && !Array.isArray(r)) {
+                const vals = Object.values(r);
+                // If shape is { priceN: { price, timestamp }}
+                if (vals.length === 1 && typeof vals[0] === 'object' && ('price' in vals[0] || 'timestamp' in vals[0])) {
+                  const v = vals[0];
+                  const ts = v.timestamp || v.time || v.createdAt || null;
+                  const price = v.price != null ? v.price : (v.value != null ? v.value : null);
+                  return { timestamp: ts ? new Date(ts).toISOString() : new Date().toISOString(), price: Number(String(price).replace(/[^0-9.,-]/g,'').replace(/,/g,'')) };
+                }
+                // If shape is { timestamp, price }
+                if ('price' in r || 'timestamp' in r) {
+                  const ts = r.timestamp || r.time || r.createdAt || null;
+                  const price = r.price != null ? r.price : (r.value != null ? r.value : null);
+                  return { timestamp: ts ? new Date(ts).toISOString() : new Date().toISOString(), price: Number(String(price).replace(/[^0-9.,-]/g,'').replace(/,/g,'')) };
+                }
+                // Fallback: try to find a numeric value anywhere
+                const num = Number(String(JSON.stringify(r)).replace(/[^0-9.,-]/g,'').replace(/,/g,''));
+                if (Number.isFinite(num)) return { timestamp: new Date().toISOString(), price: num };
+              }
+              // Not object or not parsable
+              return null;
+            } catch (e) { return null; }
+          }).filter(Boolean);
+
+          status.textContent = `Got ${raw.length} price points (${normalized.length} numeric)`;
+
+          if (normalized.length === 0) {
+            // Clear canvas and show a textual fallback of raw entries
+            const canvas = document.getElementById('price-history-chart'); if (canvas) { const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); }
+            const list = document.getElementById('price-history-list');
+            if (list) {
+              list.innerHTML = '';
+              if (!raw.length) {
+                list.textContent = '(no price history available)';
+              } else {
+                raw.forEach((r, i) => {
+                  const li = document.createElement('div');
+                  li.className = 'price-row';
+                  li.textContent = `${i+1}. ${JSON.stringify(r)}`;
+                  list.appendChild(li);
+                });
+              }
+            }
+          } else if (normalized.length < 2) {
+            // If only one point, show in list instead of chart
+            const canvas = document.getElementById('price-history-chart'); if (canvas) { const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); }
+            const list = document.getElementById('price-history-list');
+            if (list) {
+              list.innerHTML = '';
+              const li = document.createElement('div');
+              li.className = 'price-row';
+              li.textContent = `Price: ${normalized[0].price} at ${new Date(normalized[0].timestamp).toLocaleDateString()}`;
+              list.appendChild(li);
+            }
+          } else {
+            // Plot normalized numeric entries (use only price values)
+            drawPriceHistory(normalized.map(n => n.price));
+          }
+        } catch(e){ console.error('Price history fetch/parse error', e); status.textContent='Price history error'; }
+      });
+    } catch (e) {
+      status.textContent = 'Error fetching price history.';
+    }
+  };
+  document.getElementById('compare-prices').onclick = async () => {
+    console.log('Compare Prices button clicked');
+    const status = document.getElementById('status');
+    status.textContent = 'Comparing prices...';
+    try {
+      const tab = await getCurrentTab();
+      console.log('Current tab:', tab);
+      const ok = await ensureContentScript(tab);
+      console.log('Content script ensured:', ok);
+      if (!ok) { status.textContent = 'Permission denied or unsupported page.'; return; }
+      chrome.tabs.sendMessage(tab.id, { type: 'GET_PRODUCT_INFO' }, async (response) => {
+        console.log('GET_PRODUCT_INFO response:', response);
+        if (chrome.runtime.lastError || !response || !response.product) {
+          console.log('No product info or error');
+          status.textContent = 'No product info.';
+          return;
+        }
+        try {
+          const title = response.product.title || response.product.id || '';
+          console.log('Product title:', title);
+          if (!title) { status.textContent = 'No product title to search for.'; return; }
+          const data = await comparePrices(title);
+          console.log('Compare data:', data);
+          const ul = document.getElementById('compare-list');
+          ul.innerHTML = '';
+          const vals = Object.values(data || {});
+          if (!vals.length) { status.textContent = 'No comparable products found.'; return; }
+          vals.forEach(entry => {
+            const li = document.createElement('li');
+            li.textContent = `${entry.webUrl || ''}: ${entry.price} ${entry.currency || ''}`;
+            ul.appendChild(li);
+          });
+          status.textContent = 'Comparison complete';
+        } catch(e){ console.error('compare error', e); status.textContent='Compare failed'; }
+      });
+    } catch {
+      status.textContent = 'Compare error';
+    }
+  };
+  // Coupon / referral quick-submit handlers
+  // Add referral link button
+  const addReferralBtn = document.getElementById('add-referral-btn');
+  if (addReferralBtn) addReferralBtn.onclick = async () => {
+    const status = document.getElementById('status');
+    const title = (document.getElementById('referral-title').value||'').trim();
+    const url = (document.getElementById('referral-url').value||'').trim();
+    if (!url) { status.textContent = 'Enter a referral URL to add.'; return; }
+    const btn = addReferralBtn;
+    try {
+      setPending(btn, true);
+      status.textContent = 'Adding referral...';
+      const res = await addReferralLink({ title: title || undefined, link: url });
+      status.textContent = res.message || 'Referral link added';
+      showToast('Referral link added');
+      // clear inputs on success
+      document.getElementById('referral-title').value = '';
+      document.getElementById('referral-url').value = '';
+      // reload referral links
+      await loadReferralLinks();
+    } catch (e) {
+      status.textContent = 'Failed to add referral link.';
+      showToast('Failed to add referral link');
+    } finally {
+      setPending(addReferralBtn, false);
+    }
+  };
+  // Quick-create coupon form (small inline) — create coupon for current domain
+  const couponFormContainer = document.createElement('div');
+  couponFormContainer.style.marginTop = '8px';
+  couponFormContainer.innerHTML = `
+    <input id="quick-coupon-code" placeholder="Coupon code" style="width:100%;margin-bottom:6px;" />
+    <input id="quick-coupon-desc" placeholder="Description (optional)" style="width:100%;margin-bottom:6px;" />
+    <button id="quick-add-coupon" style="width:100%;">Submit Coupon</button>
+  `;
+  const refContainer = document.getElementById('referral-links-container');
+  if (refContainer) refContainer.appendChild(couponFormContainer);
+  const quickAddBtn = document.getElementById('quick-add-coupon');
+  if (quickAddBtn) quickAddBtn.onclick = async () => {
+    const status = document.getElementById('status');
+    const btn = quickAddBtn;
+    try {
+      const code = (document.getElementById('quick-coupon-code').value||'').trim();
+      const desc = (document.getElementById('quick-coupon-desc').value||'').trim();
+      if (!code) { status.textContent = 'Enter a coupon code.'; return; }
+      setPending(btn, true);
+      status.textContent = 'Submitting coupon...';
+  // Try to infer current domain from active tab
+  const tab = await getCurrentTab();
+  const rawHost = tab && tab.url ? new URL(tab.url).hostname : 'unknown';
+  const domain = rawHost;
+  // Try a few domain variants to ensure the WebsiteModel record exists or is created
+  const variants = [domain];
+  if (!domain.startsWith('www.')) variants.push('www.' + domain);
+  if (domain.startsWith('www.')) variants.push(domain.replace(/^www\./, ''));
+  let created = false;
+  for (const d of variants) {
+    try {
+      const resC = await fetchCoupons(d);
+      // backend auto-creates placeholder if missing; consider success if a response returned
+      if (resC !== null) { created = true; break; }
+    } catch (e) { /* try next */ }
+  }
+  if (!created) {
+    // Still try the original domain once more — backend will return Website not found only if it insists
+  }
+  const res = await saveCoupon(domain, code, desc || code);
+      status.textContent = res.message || 'Coupon submitted';
+      showToast('Coupon submitted');
+      // Refresh the coupon list for this domain so the user sees the new coupon
+      try {
+        const coupons = await fetchCoupons(domain);
+        displayCoupons(coupons || []);
+      } catch (e) {
+        // ignore display errors
+      }
+      // clear inputs
+      document.getElementById('quick-coupon-code').value = '';
+      document.getElementById('quick-coupon-desc').value = '';
+    } catch (e) {
+      status.textContent = 'Failed to submit coupon.';
+      showToast('Failed to submit coupon');
+    } finally {
+      setPending(btn, false);
+    }
+  };
+  document.getElementById('update-price').onclick = () => {
+    document.getElementById('update-price-container').style.display = 'block';
+  };
+  document.getElementById('add-website').onclick = () => {
+    document.getElementById('add-website-container').style.display = 'block';
+  };
+  document.getElementById('add-product').onclick = () => {
+    document.getElementById('add-product-container').style.display = 'block';
+  };
+  document.getElementById('submit-update-price').onclick = async () => {
+    const status = document.getElementById('status');
+    const url = document.getElementById('update-price-url').value.trim();
+    const price = parseFloat(document.getElementById('update-price-value').value);
+    const currency = document.getElementById('update-price-currency').value.trim();
+    if (!url || isNaN(price)) {
+      status.textContent = 'Enter valid URL and price';
+      return;
+    }
+    status.textContent = 'Updating price...';
+    try {
+      await updateProductPrice({ productUrl: url, price, currency });
+      status.textContent = 'Price updated';
+      document.getElementById('update-price-container').style.display = 'none';
+    } catch (e) {
+      status.textContent = 'Failed to update price';
+    }
+  };
+  document.getElementById('submit-add-website').onclick = async () => {
+    const status = document.getElementById('status');
+    const websiteData = {
+      url: document.getElementById('add-website-url').value.trim(),
+      cartPageHitRegex: document.getElementById('add-website-cart-regex').value.trim(),
+      sameWebsiteCheckRegex: document.getElementById('add-website-same-regex').value.trim(),
+      productPageHitRegex: document.getElementById('add-website-product-regex').value.trim(),
+      productLinkFetchRegex: document.getElementById('add-website-link-regex').value.trim(),
+      cartPageInputCouponDiv: document.getElementById('add-website-coupon-input').value.trim(),
+      cartPageApplyCouponButtonDiv: document.getElementById('add-website-apply-btn').value.trim(),
+      cartPageTotalAmountDiv: document.getElementById('add-website-total-div').value.trim(),
+      cartPageTotalAmountFetchRegex: document.getElementById('add-website-total-regex').value.trim(),
+      currency: document.getElementById('add-website-currency').value.trim(),
+      couponList: []
+    };
+    if (!websiteData.url) {
+      status.textContent = 'Enter website URL';
+      return;
+    }
+    status.textContent = 'Adding website...';
+    try {
+      await addNewWebsite(websiteData);
+      status.textContent = 'Website added';
+      document.getElementById('add-website-container').style.display = 'none';
+    } catch (e) {
+      status.textContent = 'Failed to add website';
+    }
+  };
+  document.getElementById('submit-add-product').onclick = async () => {
+    const status = document.getElementById('status');
+    const productData = {
+      productUrl: document.getElementById('add-product-url').value.trim(),
+      productTitle: document.getElementById('add-product-title').value.trim(),
+      productImageUrl: document.getElementById('add-product-image').value.trim(),
+      websiteUrl: document.getElementById('add-product-website').value.trim(),
+      price: parseFloat(document.getElementById('add-product-price').value),
+      currency: document.getElementById('add-product-currency').value.trim()
+    };
+    if (!productData.productUrl || !productData.productTitle || isNaN(productData.price)) {
+      status.textContent = 'Enter valid product details';
+      return;
+    }
+    status.textContent = 'Adding product...';
+    try {
+      await addNewProduct(productData);
+      status.textContent = 'Product added';
+      document.getElementById('add-product-container').style.display = 'none';
+    } catch (e) {
+      status.textContent = 'Failed to add product';
+    }
+  };
+  document.getElementById('redeem-rewards').onclick = async () => {
+    const status = document.getElementById('status');
+    status.textContent = 'Redeeming...';
+    try {
+      const res = await authFetch('/couponextension/rewards/redeem', { method:'POST', body: JSON.stringify({ points: 10, reason: 'Sample Redeem'}) });
+      if (!res.ok) { status.textContent='Redeem failed'; return; }
+      const j = await res.json();
+      status.textContent = j.message || 'Redeemed';
+      loadRewards();
+    } catch { status.textContent='Redeem error'; }
+  };
+  const openStoreBtn = document.getElementById('open-store');
+  if (openStoreBtn) openStoreBtn.onclick = () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('store/store.html') });
+  };
+  document.getElementById('earn-demo').onclick = async () => {
+    const status = document.getElementById('status');
+    status.textContent='Earning...';
+    try {
+  // Use saveCoupon helper which attaches userId and auth headers reliably
+  await saveCoupon('demo.local', 'DEMOPOINT', 'Demo earn');
+  status.textContent='Earned demo points';
+  await loadRewards();
+    } catch { status.textContent='Earn error'; }
+  };
+  // Profile tab handlers
+  document.getElementById('load-profile').onclick = async () => {
+    const status = document.getElementById('status');
+    status.textContent = 'Loading profile...';
+    try {
+      const profile = await getProfile();
+      document.getElementById('profile-info').innerHTML = `
+        <p><strong>First Name:</strong> ${profile.firstName || ''}</p>
+        <p><strong>Last Name:</strong> ${profile.lastName || ''}</p>
+        <p><strong>Email:</strong> ${profile.email || ''}</p>
+        <p><strong>Phone:</strong> ${profile.phoneNumber || ''}</p>
+      `;
+      status.textContent = 'Profile loaded';
+    } catch (e) {
+      status.textContent = 'Failed to load profile';
+    }
+  };
+  document.getElementById('edit-profile').onclick = () => {
+    document.getElementById('edit-profile-form').style.display = 'block';
+  };
+  document.getElementById('cancel-edit').onclick = () => {
+    document.getElementById('edit-profile-form').style.display = 'none';
+  };
+  document.getElementById('save-profile').onclick = async () => {
+    const status = document.getElementById('status');
+    const firstName = document.getElementById('edit-first-name').value.trim();
+    const lastName = document.getElementById('edit-last-name').value.trim();
+    const phoneNumber = document.getElementById('edit-phone').value.trim();
+    status.textContent = 'Saving profile...';
+    try {
+      await updateProfile({ firstName, lastName, phoneNumber });
+      document.getElementById('edit-profile-form').style.display = 'none';
+      status.textContent = 'Profile updated';
+      // Reload profile
+      document.getElementById('load-profile').click();
+    } catch (e) {
+      status.textContent = 'Failed to update profile';
+    }
+  };
+  document.getElementById('change-password-btn').onclick = () => {
+    document.getElementById('change-password-form').style.display = 'block';
+  };
+  document.getElementById('cancel-password').onclick = () => {
+    document.getElementById('change-password-form').style.display = 'none';
+  };
+  document.getElementById('save-password').onclick = async () => {
+    const status = document.getElementById('status');
+    const oldPassword = document.getElementById('old-password').value;
+    const newPassword = document.getElementById('new-password').value;
+    if (!oldPassword || !newPassword) {
+      status.textContent = 'Fill both passwords';
+      return;
+    }
+    status.textContent = 'Changing password...';
+    try {
+      await changePassword({ oldPassword, newPassword });
+      document.getElementById('change-password-form').style.display = 'none';
+      status.textContent = 'Password changed';
+    } catch (e) {
+      status.textContent = 'Failed to change password';
+    }
+  };
 });

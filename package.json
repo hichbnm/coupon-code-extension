@@ -6,6 +6,9 @@
     "start": "node dist/server.js",
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
+    "build:ext": "node build/build.js",
+    "seed:freegifts": "tsc && node dist/scripts/seedFreeGifts.js",
+    "seed:coupons": "tsc && node dist/scripts/seedCoupons.js",
     "test:fe": "node --test \"frontend/test/*.test.js\""
   },
   "keywords": [],

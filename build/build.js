@@ -21,7 +21,7 @@ const DIST = path.join(ROOT, 'dist-ext');
 const INCLUDE = [
   'background.js', 'content.js', 'privacy.html',
   'options.html', 'options.js',
-  'icons', 'lib', 'overlay', 'popup', 'site-configs', 'utils', '_locales'
+  'icons', 'lib', 'overlay', 'popup', 'store', 'site-configs', 'utils', '_locales'
 ];
 
 // Chromium browsers share one identical package.
