@@ -12,6 +12,8 @@ export type IUser = {
   isActive: boolean;
   isVerified: boolean;
   watchList: String[];
+  rewardBalance?: number;
+  rewardHistory?: { points: number; reason: string; createdAt: Date }[];
 };
 
 export type ILoginResponse = {

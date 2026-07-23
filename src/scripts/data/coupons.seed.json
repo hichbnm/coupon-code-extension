@@ -1,0 +1,27 @@
+[
+  {
+    "url": "ebay.com",
+    "affiliateLink": "https://www.ebay.com",
+    "rate": 0.02,
+    "coupons": [
+      { "couponTitle": "10% off (max $50)", "couponText": "SAVE10NOW", "couponDiscountType": 1, "couponDiscount": 10 },
+      { "couponTitle": "$5 off $25+", "couponText": "TAKE5", "couponDiscountType": 2, "couponDiscount": 5 }
+    ]
+  },
+  {
+    "url": "walmart.com",
+    "affiliateLink": "https://www.walmart.com",
+    "rate": 0.03,
+    "coupons": [
+      { "couponTitle": "Free shipping", "couponText": "FREESHIP", "couponDiscountType": 0, "couponDiscount": 0 }
+    ]
+  },
+  {
+    "url": "target.com",
+    "affiliateLink": "https://www.target.com",
+    "rate": 0.05,
+    "coupons": [
+      { "couponTitle": "15% off home", "couponText": "HOME15", "couponDiscountType": 1, "couponDiscount": 15 }
+    ]
+  }
+]

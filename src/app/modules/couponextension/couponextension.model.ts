@@ -77,6 +77,9 @@ const webSchema: Schema = new Schema <IWebsite> (
             type: Number,
             default: 0
         },
+        productPagePriceSelector : {
+            type: String
+        },
         couponList : [couponSchema]
     },{
         timestamps: { createdAt: false, updatedAt: 'timestamp' } // Use 'timestamp' for updatedAt

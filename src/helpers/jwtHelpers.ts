@@ -13,9 +13,7 @@ const createToken = (
 
 const verifyToken = (token: string, secret: Secret): JwtPayload => {
   try {
-    console.log("token: ", token);
-    console.log("secret: ", secret)
-    const isVerified = jwt.verify(token, secret);
+  const isVerified = jwt.verify(token, secret);
     return isVerified as any;
   } catch (error) {
     throw new ApiError(403, 'Invalid token');

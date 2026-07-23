@@ -18,13 +18,8 @@ const signUpSchema = z.object({
           required_error: 'Email is required',
         })
         .email({
-          message: 'Not a valid email',
+          message: 'Invalid email format',
         }),
-      phoneNumber: z
-        .string({
-          required_error: 'Phone number is required',
-        })
-        .min(1, 'Phone number is required'),
       password: z
         .string({
           required_error: 'Password is required',

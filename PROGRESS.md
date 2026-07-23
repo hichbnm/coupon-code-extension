@@ -20,13 +20,29 @@ policy compliant.
   blocks `--load-extension`).
 - Gate: `npm run test:fe` (17 tests) green; `npm run build` clean.
 
-## Milestone 2 — Cross-browser packaging (in progress)
-Chrome/Edge/Opera (shared Chromium build), Firefox (MV3 diffs), Safari (converter).
+## Milestone 2 — Cross-browser packaging ✅
+`node build/build.js` (`npm run build:ext`) → `dist-ext/<target>` folders + zips for
+Chrome/Edge/Opera (shared Chromium build) and Firefox (event-page background + gecko id +
+min 109). Safari is a documented Xcode `safari-web-extension-converter` step. Runtime-only
+allowlist (no test/docs shipped).
 
-## Milestone 3 — Free-gift store (in progress)
-Courses (from cart history), 3-mo memberships, NFTs, cryptocurrency, charity donations;
-$5 minimum item (500 pts); points redemption with dollar equivalence.
+## Milestone 3 — Free-gift store ✅
+`src/app/modules/freegift/`: catalog, eligibility (sidebar), cart-driven course
+suggestions, transaction-safe redeem (atomic debit + refund-on-failure), redemption
+history, admin item create. Extensible item types (COURSE/MEMBERSHIP/NFT/CRYPTO/DONATION).
+$5 (500 pt) floor enforced in zod + schema + service. Storefront page
+(`frontend/store/`), popup entry, overlay sidebar wired to `/freegift/eligible`.
+Seed: `npm run seed:freegifts`.
 
-## Milestone 4 — Backend hardening & data (in progress)
-Pluggable affiliate provider (DB + network adapter), coupon corpus seeding, price-history
-ingestion, MongoDB Atlas config, production deploy, configurable API base.
+## Milestone 4 — Backend hardening & data ✅
+Pluggable `AffiliateProvider` (`src/app/modules/affiliate/`: DbLinkProvider +
+NetworkApiProvider stub + config-selected factory), wired into `trackAffiliate`. Env
+hardening with zod (fail-soft; `STRICT_ENV=true` to fail fast). `server.ts` binds to
+`config.port` (Railway-ready). Coupon corpus seeding (`npm run seed:coupons`).
+Price-history ingestion module (Puppeteer scrape, manual endpoints + optional interval
+job). Deploy runbook in `DEPLOY.md`.
+
+## Verification
+`npm run test:fe` (17 tests) green · `npm run build` clean · `npm run build:ext` produces
+all packages. E2E driver `e2e/stub-and-drive.js` needs Chrome for Testing (stable Chrome
+137+ blocks `--load-extension`).

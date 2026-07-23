@@ -724,11 +724,19 @@ const redeemRewards = async (userId: string, points: number, reason: string) => 
   }
 };
 
-// Affiliate tracking stub
+// Affiliate tracking. Uses the pluggable AffiliateProvider (DbLinkProvider by default,
+// NetworkApiProvider when configured), falling back to the legacy param-append if the
+// provider has no link for this merchant.
 const trackAffiliate = async (domain: string, productUrl: string, userId?: string) => {
   try {
     let affUrl = '';
-    if (productUrl && /^https?:\/\//i.test(productUrl)) {
+    try {
+      const { getAffiliateProvider } = require('../affiliate/affiliate.factory');
+      affUrl = (await getAffiliateProvider().getAffiliateUrl(domain, productUrl)) || '';
+    } catch { /* fall through to legacy */ }
+    if (affUrl) {
+      // provider produced a link
+    } else if (productUrl && /^https?:\/\//i.test(productUrl)) {
       // productUrl is a full URL
       affUrl = productUrl + (productUrl.includes('?') ? '&' : '?') + 'affid=EXT123&utm_source=ext&utm_medium=affiliate';
     } else {

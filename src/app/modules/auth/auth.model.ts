@@ -68,6 +68,22 @@ const UserSchema = new Schema<IUser, UserModel>(
       required: true,
       default: false,
     },
+    rewardBalance: {
+      type: Number,
+      required: false,
+      default: 0
+    },
+    rewardHistory: {
+      type: [
+        {
+          points: { type: Number, required: true },
+          reason: { type: String, required: true },
+          createdAt: { type: Date, default: Date.now }
+        }
+      ],
+      required: false,
+      default: []
+    }
   },
   {
     timestamps: true,
@@ -93,10 +109,13 @@ UserSchema.statics.isPasswordMatched = async function (
 
 // automatically hashed password
 UserSchema.pre('save', async function (next) {
-  this.password = await bcrypt.hash(
-    this.password,
-    Number(config.jwt.bcrypt_salt_rounds)
-  );
+  const doc: any = this as any;
+  if (doc.isModified('password')) {
+    doc.password = await bcrypt.hash(
+      doc.password,
+      Number(config.jwt.bcrypt_salt_rounds)
+    );
+  }
   next();
 });
 

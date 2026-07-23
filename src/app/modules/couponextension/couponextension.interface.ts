@@ -42,6 +42,7 @@ export type IWebsite = {
     couponList: ICoupon[];
     affiliateLink?: string;
     rate?: number;
+    productPagePriceSelector?: string;
 };
 
 // Cart items uploaded for free-gift matching. Only name/price/currency/timestamp — never the whole page.
