@@ -1,6 +1,6 @@
 import { promise } from 'zod';
 import { IProduct, ICoupon, IWebsite, IPrice, IAddCouponPayload, IProductWatchListPayload, IReferralLink } from './couponextension.interface';
-import { productModel, productPriceModel, referralLinkModel, WebsiteModel } from './couponextension.model';
+import { productModel, productPriceModel, referralLinkModel, WebsiteModel, affiliateClickModel, cartUploadModel } from './couponextension.model';
 import mongoose, { Document, Model } from 'mongoose';
 import { User } from '../auth/auth.model';
 import { IUser } from '../auth/auth.interface';
@@ -18,27 +18,19 @@ const getCoupons = async (
     payload: Partial<IWebsite>
   ): Promise<IResponse<ICoupon[]>> => {
     const result = await WebsiteModel.find(
-        { url: payload.url },  // Filter by the URL
-        { couponList: 1, _id: 0 }  // Only return the coupon field
-      );
-
-      console.log(payload.url);
-
-      console.log(result);
-    
-      const couponlist = result.length > 0 ? result[0].couponList : [];
-      if (couponlist.length === 0) {
-        return {
-            statusCode: 500,
-            success: false,
-            message: "No coupons found.", // You can also choose to return null or an empty array
-        };
+      { url: payload.url },
+      { couponList: 1, _id: 0 }
+    );
+    const couponlist = result.length > 0 ? result[0].couponList : [];
+    if (result.length === 0) {
+      // Auto-create placeholder website record for new domain (minimal)
+      try { await WebsiteModel.create({ url: payload.url, couponList: [] }); } catch {}
     }
-  
     return {
-        statusCode: 200,
-        success: true,
-        data: couponlist,
+      statusCode: 200,
+      success: true,
+      message: couponlist.length ? 'Coupons fetched' : 'No coupons yet',
+      data: couponlist,
     };
 
   };
@@ -98,7 +90,21 @@ const getCoupons = async (
       );
   
       if (!productInfo) {
-        return { statusCode: 404, success: false, message: 'Product not found' };
+        // If product not present in DB, return a successful response with an empty priceHistory
+        // so the frontend can show a helpful "no data" message instead of treating this as an error.
+        return {
+          statusCode: 200,
+          success: true,
+          message: 'No product or price history found',
+          data: {
+            product: {
+              productUrl,
+              productTitle: null,
+              productImageUrl: null,
+              priceHistory: []
+            }
+          }
+        };
       }
   
       // 2. Get price and timestamp (price history), sorted by timestamp in descending order
@@ -109,17 +115,38 @@ const getCoupons = async (
         .sort({ timestamp: -1 }) // Sort by timestamp in descending order
         .limit(10); // Limit the history to 10 entries
       console.log(priceHistory);
-      // 3. Combine the data into the required response format
+      // 3. Normalize and combine the price history into a canonical array of { timestamp, price }
+      // Convert price to a Number (strip currency symbols) and ensure timestamp is ISO string.
+      const normalizedHistory = priceHistory
+        .map((entry) => {
+          try {
+            const e: any = entry as any;
+            const tsRaw: any = e.timestamp || e.time || e.createdAt || null;
+            const ts = tsRaw ? (new Date(tsRaw)).toISOString() : (new Date()).toISOString();
+            const rawPrice: any = e.price || e.value || null;
+            let priceNum: number | null = null;
+            if (typeof rawPrice === 'number') priceNum = rawPrice;
+            else if (typeof rawPrice === 'string') {
+              const cleaned = rawPrice.replace(/[^0-9.,-]/g, '').replace(/,/g, '');
+              priceNum = Number(cleaned);
+            } else if (rawPrice != null) {
+              priceNum = Number(rawPrice);
+            }
+            if (!Number.isFinite(priceNum)) return null;
+            return { timestamp: ts, price: priceNum };
+          } catch (e) {
+            return null;
+          }
+        })
+        .filter((x) => x !== null)
+        // sort ascending by timestamp for plotting (chronological)
+        .sort((a: any, b: any) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
       const product = {
         productUrl,
         productTitle: productInfo.productTitle,
         productImageUrl: productInfo.productImageUrl,
-        priceHistory: priceHistory.map((entry, index) => ({
-          [`price${index + 1}`]: {
-            timestamp: entry.timestamp,
-            price: entry.price
-          }
-        }))
+        priceHistory: normalizedHistory
       };
       console.log(product);
       return { statusCode: 200, success: true, message: 'Price History Fetched Successfully', data: { product } };
@@ -151,18 +178,29 @@ const getCoupons = async (
     }
 
     // Create a new coupon object
-    const newCoupon: ICoupon = {
-        couponTtile: payload.couponTtile || '',  
-        couponText: payload.couponText || '',
-        couponDiscountType: payload.couponDiscountType || undefined,
-        couponDiscount: payload.couponDiscount || undefined
-    };
+  const newCoupon: ICoupon = {
+    couponTitle: (payload as any).couponTitle || (payload as any).couponTtile || '',
+    couponText: payload.couponText || '',
+    couponDiscountType: payload.couponDiscountType || undefined,
+    couponDiscount: payload.couponDiscount || undefined
+  };
 
     website.couponList.push(newCoupon);
-    
     await website.save();
 
-    console.log(`Coupon added: ${newCoupon.couponTtile}`);
+    // Award small reward to user if provided (e.g., 2 points)
+    if ((payload as any).userId) {
+      try {
+        const user: any = await User.findById((payload as any).userId);
+        if (user) {
+          user.rewardBalance = (user.rewardBalance || 0) + 2;
+          user.rewardHistory.push({ points: 2, reason: 'Added working coupon', createdAt: new Date() });
+          await user.save();
+        }
+      } catch {}
+    }
+
+  console.log(`Coupon added: ${newCoupon.couponTitle}`);
     return { statusCode: 200, success: true, message: 'Coupon added successfully.' };
   }
 
@@ -256,10 +294,17 @@ const getCoupons = async (
     payload: IProductWatchListPayload
   ) => {
     try {
-      // Find the user and push the product URL to their watchList
+    // Determine user id (support payload.userid or payload.userId)
+    const userId = (payload as any).userid || (payload as any).userId;
+    // Find the user and push the product URL to their watchList
+      // Atomically add to watchlist and award 1 reward point to encourage contributions
       const userUpdate = await User.findByIdAndUpdate(
-          payload.userid,
-          { $addToSet: { watchList: payload.productUrl } }, // $addToSet avoids duplicates in the array
+          userId,
+          {
+            $addToSet: { watchList: payload.productUrl }, // avoid duplicates
+            $inc: { rewardBalance: 1 },
+            $push: { rewardHistory: { points: 1, reason: 'Added to watchlist', createdAt: new Date() } }
+          },
           { new: true } // Return the updated document
       );
 
@@ -267,12 +312,51 @@ const getCoupons = async (
           throw new Error('User not found or update failed');
       }
 
-      console.log(`Product ${payload.productUrl} added to the watchlist of user ${payload.userid}`);
+      // Upsert product + price entry (basic) so watchlist retrieval has details
+      if (payload.productUrl) {
+        try {
+          const existing = await productModel.findOne({ productUrl: payload.productUrl });
+          if (existing) {
+            existing.productTitle = payload.productTitle || existing.productTitle;
+            existing.productImageUrl = (payload as any).productImageUrl || existing.productImageUrl;
+            existing.websiteUrl = payload.websiteUrl || existing.websiteUrl;
+            if (payload.price) existing.price = payload.price as any;
+            if ((payload as any).currency) existing.currency = (payload as any).currency;
+            await existing.save();
+          } else {
+            await productModel.create({
+              productUrl: payload.productUrl,
+              productTitle: payload.productTitle || 'Unknown Product',
+              productImageUrl: (payload as any).productImageUrl || '',
+              websiteUrl: payload.websiteUrl || (payload.productUrl?.split('/')[2] || ''),
+              price: payload.price || 0,
+              currency: (payload as any).currency || ''
+            });
+          }
+          if (payload.price) {
+            // add price history entry if new price
+            await productPriceModel.create({
+              price: payload.price,
+              productTitle: payload.productTitle || 'Unknown Product',
+              productUrl: payload.productUrl,
+              productImageUrl: (payload as any).productImageUrl || '',
+              webUrl: payload.websiteUrl || (payload.productUrl?.split('/')[2] || ''),
+              currency: (payload as any).currency || ''
+            });
+          }
+        } catch (e) {
+          console.warn('Failed upserting product for watchlist', e);
+        }
+      }
+      console.log(`Product ${payload.productUrl} added to the watchlist of user ${userId}`);
       return {
           statusCode: 200,
           success: true,
           message: 'Product added to watchlist successfully',
-          data: userUpdate
+          data: {
+            watchList: userUpdate.watchList,
+            rewardBalance: (userUpdate as any).rewardBalance || 0
+          }
       };
     } catch (error) {
         console.error('Error adding product to watchlist:', error);
@@ -288,12 +372,12 @@ const getCoupons = async (
   const removeProductFromUserWatchList = async (
     payload: IProductWatchListPayload
   ) => {
-    const productUrl  = payload.productUrl; // Assume the product URL is sent in the body
-    const userId = payload.userid; // Get the user ID from the request (if using authentication)
+  const productUrl  = payload.productUrl; // Assume the product URL is sent in the body
+  const userId = (payload as any).userid || (payload as any).userId; // Get the user ID from the request (if using authentication)
 
     try {
-      // Find the user and remove the product from their watchlist
-      const user = await User.findById(userId);
+  // Find the user and remove the product from their watchlist
+  const user = await User.findById(userId);
       if (!user) {
         return { statusCode: 404, success: false, message: 'User not found' };
       }
@@ -301,13 +385,15 @@ const getCoupons = async (
       // Filter out the product URL from the watchlist
       user.watchList = user.watchList.filter(url => url !== productUrl);
 
-      await User.updateOne({ _id: userId }, { watchList: user.watchList });
-
+      const updated = await User.findByIdAndUpdate(userId, { watchList: user.watchList }, { new: true });
       return {
         statusCode: 200,
         success: true,
         message: 'Product removed from watchlist',
-        data: user.watchList // Optionally return the updated watchlist
+        data: {
+          watchList: updated?.watchList || [],
+          rewardBalance: (updated as any)?.rewardBalance || 0
+        }
       };
     } catch (error) {
       console.error('Error removing product from watchlist:', error);
@@ -603,10 +689,118 @@ const removeReferralLink = async (linkData: IReferralLink): Promise<{
   }
 };
 
+// Rewards functions
+const getRewards = async (userId: string) => {
+  try {
+  // use lean() to get plain object and avoid mongoose getters
+  const user: any = await User.findById(userId, { rewardBalance: 1, rewardHistory: 1 }).lean();
+  console.log('getRewards: DB lookup for userId', userId, '->', !!user);
+  if (!user) return { statusCode: 404, success: false, message: 'User not found' };
+  // Coerce rewardBalance to a numeric value.
+  const rawBalance = user.rewardBalance;
+  let numericBalance = 0;
+  if (typeof rawBalance === 'number') numericBalance = rawBalance;
+  else if (typeof rawBalance === 'string' && rawBalance.trim() !== '') numericBalance = Number(rawBalance) || 0;
+  else if (typeof rawBalance === 'boolean') numericBalance = rawBalance ? 1 : 0;
+  else numericBalance = 0;
+  const history = Array.isArray(user.rewardHistory) ? user.rewardHistory : [];
+  return { statusCode: 200, success: true, message: 'Rewards fetched', data: { balance: numericBalance, history } };
+  } catch (e) {
+    return { statusCode: 500, success: false, message: 'Failed to load rewards' };
+  }
+};
+
+const redeemRewards = async (userId: string, points: number, reason: string) => {
+  try {
+    const user: any = await User.findById(userId);
+    if (!user) return { statusCode: 404, success: false, message: 'User not found' };
+    if (user.rewardBalance < points) return { statusCode: 400, success: false, message: 'Insufficient balance' };
+    user.rewardBalance -= points;
+    user.rewardHistory.push({ points: -points, reason: reason || 'Redeem', createdAt: new Date() });
+    await user.save();
+    return { statusCode: 200, success: true, message: 'Redeemed', data: { balance: user.rewardBalance } };
+  } catch (e) {
+    return { statusCode: 500, success: false, message: 'Redeem failed' };
+  }
+};
+
+// Affiliate tracking stub
+const trackAffiliate = async (domain: string, productUrl: string, userId?: string) => {
+  try {
+    let affUrl = '';
+    if (productUrl && /^https?:\/\//i.test(productUrl)) {
+      // productUrl is a full URL
+      affUrl = productUrl + (productUrl.includes('?') ? '&' : '?') + 'affid=EXT123&utm_source=ext&utm_medium=affiliate';
+    } else {
+      // productUrl is a path, prepend domain
+      const base = `https://${domain.replace(/^www\./,'')}`;
+      affUrl = base + (productUrl || '') + ((productUrl || '').includes('?') ? '&' : '?') + 'affid=EXT123&utm_source=ext&utm_medium=affiliate';
+    }
+    await affiliateClickModel.create({ userId, domain, productUrl, affiliateUrl: affUrl });
+    // Award 1 point for outbound affiliate click
+    if (userId) {
+      try {
+        const user: any = await User.findById(userId);
+        if (user) {
+          user.rewardBalance = (user.rewardBalance || 0) + 1;
+          user.rewardHistory.push({ points: 1, reason: 'Affiliate click', createdAt: new Date() });
+          await user.save();
+        }
+      } catch {}
+    }
+    return { statusCode: 200, success: true, message: 'Tracked', data: { affiliateUrl: affUrl } };
+  } catch (e) {
+    return { statusCode: 500, success: false, message: 'Affiliate track failed' };
+  }
+};
+
+// Live count of coupons across all website records (for the overlay headline).
+const getCouponCount = async () => {
+  const agg = await WebsiteModel.aggregate([
+    { $project: { n: { $size: { $ifNull: ['$couponList', []] } } } },
+    { $group: { _id: null, total: { $sum: '$n' } } }
+  ]);
+  return { statusCode: 200, success: true, message: 'count', data: { count: agg[0]?.total || 0 } };
+};
+
+// Per-merchant affiliate link + payout rate (DbLinkProvider). Rate shown before cookie fires.
+const getMerchantAffiliate = async (domain: string) => {
+  const clean = (domain || '').replace(/^www\./, '');
+  const variants = [domain, clean, 'www.' + clean];
+  const site = await WebsiteModel.findOne({ url: { $in: variants } });
+  return {
+    statusCode: 200,
+    success: true,
+    message: 'affiliate',
+    data: {
+      affiliateLink: site?.affiliateLink || null,
+      rate: site?.rate || 0,
+      hasAffiliate: !!(site && site.affiliateLink)
+    }
+  };
+};
+
+// Store only item name/price/currency + timestamp. Never the whole page.
+const uploadCartItems = async (payload: {
+  items: { name: string; price: number; currency?: string }[];
+  email?: string;
+  installId?: string;
+}) => {
+  const items = (payload.items || []).map(i => ({
+    name: String(i.name || '').slice(0, 300),
+    price: Number(i.price) || 0,
+    currency: i.currency || 'USD'
+  }));
+  await cartUploadModel.create({ items, email: payload.email, installId: payload.installId, timestamp: new Date() });
+  return { statusCode: 200, success: true, message: 'uploaded', data: { ok: true } };
+};
 
 
 export const CouponExtensionService = {
   getCoupons,
+  getCouponCount,
+  getMerchantAffiliate,
+  uploadCartItems,
   getPriceByProductTitleInDifWeb,
   getProductByWebsite,
   addCoupon,
@@ -619,5 +813,8 @@ export const CouponExtensionService = {
   getAllReferralLinks,
   getWebsite,
   addReferralLink,
-  removeReferralLink
+  removeReferralLink,
+  getRewards,
+  redeemRewards,
+  trackAffiliate
 };

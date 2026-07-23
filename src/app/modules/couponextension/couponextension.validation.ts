@@ -2,21 +2,20 @@ import { z } from 'zod';
 
 const couponSchemaValidation = z.object({
   body: z.object({
-    couponTitle: z
-      .string({
-        required_error: 'Coupon title is required',
-      })
-      .min(1, 'Coupon title is required'),
-    couponText: z
-      .string()
-      .optional(),
-    couponDiscountType: z
-      .number()
-      .optional(),
-    couponDiscount: z
-      .number()
-      .optional(),
-  }).strict(),
+    websiteUrl: z.string({ required_error: 'Website URL is required' }).min(1,'Website URL is required'),
+    couponTitle: z.string().min(1,'Coupon title is required').optional(),
+    // legacy misspelled field accepted as alias
+    couponTtile: z.string().min(1,'Coupon title is required').optional(),
+    couponText: z.string().optional(),
+    couponDiscountType: z.number().optional(),
+    couponDiscount: z.number().optional(),
+    userId: z.string().optional()
+  })
+  .refine(d => !!(d.couponTitle || d.couponTtile), { message: 'Coupon title is required', path:['couponTitle'] })
+  .transform(d => ({
+    ...d,
+    couponTitle: d.couponTitle || d.couponTtile,
+  })),
 });
 
 const priceSchemaValidation = z.object({

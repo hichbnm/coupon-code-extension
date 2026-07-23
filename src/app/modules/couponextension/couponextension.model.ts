@@ -2,7 +2,7 @@ import { model, Schema, Types } from 'mongoose';
 import { diskType, userRoles } from '../../../constant';
 import config from '../../../config';
 import { object } from 'zod';
-import { IWebsite, ICoupon, IPrice, IProduct, IReferralLink } from './couponextension.interface';
+import { IWebsite, ICoupon, IPrice, IProduct, IReferralLink, IAffiliateClick, ICartUpload } from './couponextension.interface';
 
 const couponSchema: Schema = new Schema({
     couponTitle : { type: String },
@@ -70,6 +70,13 @@ const webSchema: Schema = new Schema <IWebsite> (
         currency : {
             type: String
         },
+        affiliateLink : {
+            type: String
+        },
+        rate : {
+            type: Number,
+            default: 0
+        },
         couponList : [couponSchema]
     },{
         timestamps: { createdAt: false, updatedAt: 'timestamp' } // Use 'timestamp' for updatedAt
@@ -100,3 +107,24 @@ export const productModel = model<IProduct>("productCollection", productSchema);
 export const WebsiteModel = model<IWebsite>('websiteCollection', webSchema);
 export const productPriceModel = model<IPrice>('priceCollection', priceSchema);
 export const referralLinkModel = model<IReferralLink>('refferalLinkCollection', referralLinkSchema);
+
+// Affiliate click schema (simple)
+const affiliateClickSchema = new Schema<IAffiliateClick>({
+  userId: { type: Schema.Types.ObjectId, ref: 'User' },
+  domain: { type: String, required: true },
+  productUrl: { type: String },
+  affiliateUrl: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const affiliateClickModel = model<IAffiliateClick>('affiliateClickCollection', affiliateClickSchema);
+
+// Cart upload schema — only item name/price/currency + timestamp are stored.
+const cartUploadSchema = new Schema<ICartUpload>({
+  email: { type: String },
+  installId: { type: String },
+  items: [{ name: String, price: Number, currency: String }],
+  timestamp: { type: Date, default: Date.now }
+});
+
+export const cartUploadModel = model<ICartUpload>('cartUploadCollection', cartUploadSchema);

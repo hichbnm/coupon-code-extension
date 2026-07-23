@@ -5,6 +5,12 @@ import sendResponse from '../../../shared/sendResponse';
 import { CouponExtensionService } from './couponextension.service';
 import { ICoupon, IPrice, IProduct, IWebsite } from './couponextension.interface';
 
+// Helper to extract user id from req.user which may contain id or _id depending on token
+const extractUserId = (req: Request) => {
+  const u: any = (req as any).user || {};
+  return u._id || u.id || u.userId || u.sub || null;
+}
+
 const getCoupons = catchAsync(async (req: Request, res: Response) => {
     const result = await CouponExtensionService.getCoupons(req.body);
   
@@ -60,7 +66,9 @@ const updateProductPrice = catchAsync(async (req: Request, res: Response) => {
 
 const addProductToUserWatchList = catchAsync(async (req: Request, res: Response) => {
   console.log("couponController addProductToUserWatchList")
-  const result = await CouponExtensionService.addProductToUserWatchList(req.body);
+  // Ensure the authenticated user id is attached to the payload so the service persists to the correct user
+  const payload = { ...(req.body || {}), userid: req.body.userid || req.user?._id };
+  const result = await CouponExtensionService.addProductToUserWatchList(payload as any);
   
   sendResponse(res, {
     statusCode: result.statusCode,
@@ -71,7 +79,9 @@ const addProductToUserWatchList = catchAsync(async (req: Request, res: Response)
 })
 
 const removeProductFromUserWatchList = catchAsync(async (req: Request, res: Response) => {
-  const result = await CouponExtensionService.removeProductFromUserWatchList(req.body);
+  // Attach authenticated user id to ensure the correct user's watchlist is modified
+  const payload = { ...(req.body || {}), userid: req.body.userid || req.user?._id };
+  const result = await CouponExtensionService.removeProductFromUserWatchList(payload as any);
   
   sendResponse(res, {
     statusCode: result.statusCode,
@@ -164,8 +174,80 @@ const removeReferralLink = catchAsync(async (req: Request, res: Response) => {
     message: result.message
   });
 })
+
+// Rewards endpoints
+const getRewards = catchAsync(async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  console.log('getRewards: extracted user id ->', uid);
+  const result = await CouponExtensionService.getRewards(uid as any);
+  sendResponse(res, {
+    statusCode: result.statusCode,
+    success: result.success,
+    message: result.message,
+    data: result.data
+  });
+});
+
+const redeemRewards = catchAsync(async (req: Request, res: Response) => {
+  const uid2 = extractUserId(req);
+  const result = await CouponExtensionService.redeemRewards(uid2 as any, req.body.points, req.body.reason);
+  sendResponse(res, {
+    statusCode: result.statusCode,
+    success: result.success,
+    message: result.message,
+    data: result.data
+  });
+});
+
+// Affiliate tracking endpoint
+const trackAffiliate = catchAsync(async (req: Request, res: Response) => {
+  const uid3 = extractUserId(req);
+  const result = await CouponExtensionService.trackAffiliate(req.body.domain, req.body.productUrl, uid3 as any);
+  sendResponse(res, {
+    statusCode: result.statusCode,
+    success: result.success,
+    message: result.message,
+    data: result.data
+  });
+});
+// Live coupon count for the overlay headline
+const getCouponCount = catchAsync(async (req: Request, res: Response) => {
+  const result = await CouponExtensionService.getCouponCount();
+  sendResponse(res, {
+    statusCode: result.statusCode,
+    success: result.success,
+    message: result.message,
+    data: result.data
+  });
+});
+
+// Per-merchant affiliate link + rate
+const getMerchantAffiliate = catchAsync(async (req: Request, res: Response) => {
+  const result = await CouponExtensionService.getMerchantAffiliate(req.body.domain);
+  sendResponse(res, {
+    statusCode: result.statusCode,
+    success: result.success,
+    message: result.message,
+    data: result.data
+  });
+});
+
+// Cart items upload (name/price/currency/timestamp only)
+const uploadCartItems = catchAsync(async (req: Request, res: Response) => {
+  const result = await CouponExtensionService.uploadCartItems(req.body);
+  sendResponse(res, {
+    statusCode: result.statusCode,
+    success: result.success,
+    message: result.message,
+    data: result.data
+  });
+});
+
 export const CouponExtensionController = {
   getCoupons,
+  getCouponCount,
+  getMerchantAffiliate,
+  uploadCartItems,
   getPriceByProductIdInDifWeb,
   getProductByWebsite,
   addCoupon,
@@ -179,5 +261,8 @@ export const CouponExtensionController = {
   getAllReferralLinks,
   getWebsite,
   addReferralLink,
-  removeReferralLink
+  removeReferralLink,
+  getRewards,
+  redeemRewards,
+  trackAffiliate
 };

@@ -15,6 +15,24 @@ router.post(
   CouponExtensionController.getCoupons
 );
 
+// Live coupon count for overlay headline
+router.get(
+  '/coupon-count',
+  CouponExtensionController.getCouponCount
+);
+
+// Per-merchant affiliate link + payout rate (drives overlay + gated injection)
+router.post(
+  '/merchant-affiliate',
+  CouponExtensionController.getMerchantAffiliate
+);
+
+// Cart items upload (name/price/currency/timestamp only)
+router.post(
+  '/cart-upload',
+  CouponExtensionController.uploadCartItems
+);
+
 router.post(
   '/get-smiliar-products',
   CouponExtensionController.getPriceByProductIdInDifWeb
@@ -90,6 +108,34 @@ router.post(
 router.delete(
   '/remove-referral-link',
   CouponExtensionController.removeReferralLink
+)
+router.get(
+  '/rewards',
+  auth(),
+  CouponExtensionController.getRewards
+)
+router.post(
+  '/rewards/redeem',
+  auth(),
+  CouponExtensionController.redeemRewards
+)
+router.post(
+  '/affiliate/track',
+  auth(),
+  CouponExtensionController.trackAffiliate
+)
+
+// helper proxy to auth service watchlist retrieval (POST /auth/user/watchlist)
+router.post(
+  '/user/watchlist',
+  // Allow passing userId in body for extension helper without requiring auth header
+  async (req, res, next) => {
+    try {
+      const { getUserWatchList } = require('../auth/auth.service');
+      const result = await getUserWatchList(req.body.userId || req.user?._id);
+      res.status(result.statusCode).json({ success: result.success, message: result.message, data: result.data });
+    } catch (e) { next(e); }
+  }
 )
 //router.post
 export const CouponExtensionRoutes = router;

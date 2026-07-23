@@ -40,7 +40,17 @@ export type IWebsite = {
     cartPageTotalAmountFetchRegex: string;
     currency: string;
     couponList: ICoupon[];
+    affiliateLink?: string;
+    rate?: number;
 };
+
+// Cart items uploaded for free-gift matching. Only name/price/currency/timestamp — never the whole page.
+export interface ICartUpload extends Document {
+    email?: string;
+    installId?: string;
+    items: { name: string; price: number; currency?: string }[];
+    timestamp: Date;
+}
 
 // Define the interface for the referral link document
 export interface IReferralLink extends Document {
@@ -59,4 +69,13 @@ export type IProductWatchListPayload = Partial<IProduct> & {
 export type IAddCouponPayload = Partial<ICoupon> & {
     websiteUrl: string;
 };
+
+// Affiliate click tracking
+export interface IAffiliateClick extends Document {
+    userId?: string;
+    domain: string;
+    productUrl?: string;
+    affiliateUrl: string;
+    createdAt: Date;
+}
 
