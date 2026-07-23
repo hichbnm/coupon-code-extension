@@ -9,10 +9,151 @@
 <body>
   <div id="root">
     <h2>Coupon Extension</h2>
+    <div id="tabs">
+      <button class="tab-btn active" data-tab="auth-tab">Account</button>
+      <button class="tab-btn" data-tab="coupons-tab" id="coupons-tab-btn" disabled>Coupons</button>
+      <button class="tab-btn" data-tab="rewards-tab" id="rewards-tab-btn" disabled>Rewards</button>
+      <button class="tab-btn" data-tab="profile-tab" id="profile-tab-btn" disabled>Profile</button>
+    </div>
     <div id="status"></div>
-    <button id="fetch-coupons">Fetch Coupons</button>
-    <ul id="coupon-list"></ul>
+    <div class="tab-panel" id="auth-tab">
+      <div id="auth-section">
+        <div id="logged-out">
+          <h4>Login</h4>
+          <input id="login-email" type="email" placeholder="Email" />
+          <input id="login-password" type="password" placeholder="Password" />
+          <button id="login-btn">Login</button>
+          <h4 style="margin-top:10px;">Signup</h4>
+          <div id="signup-fields">
+            <input id="signup-first" type="text" placeholder="First name" />
+            <input id="signup-last" type="text" placeholder="Last name" />
+            <input id="signup-email" type="email" placeholder="Email" />
+            <input id="signup-password" type="password" placeholder="Password" />
+            <button id="signup-btn">Create Account</button>
+          </div>
+        </div>
+        <div id="logged-in" style="display:none;">
+          <p>Logged in as <span id="user-email"></span></p>
+          <button id="logout-btn">Logout</button>
+        </div>
+      </div>
+    </div>
+    <div class="tab-panel" id="coupons-tab" style="display:none;">
+      <div class="actions">
+        <button id="fetch-coupons">Fetch Coupons</button>
+        <button id="apply-coupons">Apply Coupons</button>
+        <button id="add-watchlist">Add to Watchlist</button>
+        <button id="price-history">Price History</button>
+        <button id="compare-prices">Compare Prices</button>
+        <button id="update-price">Update Price</button>
+        <button id="add-website">Add Website</button>
+        <button id="add-product">Add Product</button>
+      </div>
+      <div id="watchlist-container" class="panel-box">
+        <h4>Your Watchlist</h4>
+        <ul id="watchlist-list" class="watchlist-list"></ul>
+      </div>
+      <div id="update-price-container" class="panel-box" style="display:none;">
+        <h4>Update Product Price</h4>
+        <input id="update-price-url" type="text" placeholder="Product URL" />
+        <input id="update-price-value" type="number" placeholder="New Price" />
+        <input id="update-price-currency" type="text" placeholder="Currency" />
+        <button id="submit-update-price">Update Price</button>
+      </div>
+      <div id="add-website-container" class="panel-box" style="display:none;">
+        <h4>Add New Website</h4>
+        <input id="add-website-url" type="text" placeholder="Website URL" />
+        <input id="add-website-cart-regex" type="text" placeholder="Cart Page Hit Regex" />
+        <input id="add-website-same-regex" type="text" placeholder="Same Website Check Regex" />
+        <input id="add-website-product-regex" type="text" placeholder="Product Page Hit Regex" />
+        <input id="add-website-link-regex" type="text" placeholder="Product Link Fetch Regex" />
+        <input id="add-website-coupon-input" type="text" placeholder="Cart Page Input Coupon Div" />
+        <input id="add-website-apply-btn" type="text" placeholder="Cart Page Apply Button Div" />
+        <input id="add-website-total-div" type="text" placeholder="Cart Page Total Amount Div" />
+        <input id="add-website-total-regex" type="text" placeholder="Cart Page Total Amount Fetch Regex" />
+        <input id="add-website-currency" type="text" placeholder="Currency" />
+        <button id="submit-add-website">Add Website</button>
+      </div>
+      <div id="add-product-container" class="panel-box" style="display:none;">
+        <h4>Add New Product</h4>
+        <input id="add-product-url" type="text" placeholder="Product URL" />
+        <input id="add-product-title" type="text" placeholder="Product Title" />
+        <input id="add-product-image" type="text" placeholder="Product Image URL" />
+        <input id="add-product-website" type="text" placeholder="Website URL" />
+        <input id="add-product-price" type="number" placeholder="Price" />
+        <input id="add-product-currency" type="text" placeholder="Currency" />
+        <button id="submit-add-product">Add Product</button>
+      </div>
+      <div id="coupon-list-container" class="panel-box">
+        <h4>Coupons</h4>
+        <ul id="coupon-list"></ul>
+      </div>
+      <div id="best-coupon" class="panel-box">
+        <h4>Best Coupon Applied</h4>
+        <div id="best-coupon-content"></div>
+      </div>
+      <div id="price-history-container" class="panel-box">
+        <h4>Price History</h4>
+        <canvas id="price-history-chart" width="240" height="120"></canvas>
+  <div id="price-history-list" style="margin-top:8px;color:#333;font-size:12px;"></div>
+      </div>
+      <div id="compare-container" class="panel-box">
+        <h4>Compare Prices</h4>
+        <ul id="compare-list"></ul>
+      </div>
+      <div id="referral-links-container" class="panel-box">
+        <h4>Referral Links</h4>
+        <ul id="referral-links"></ul>
+        <!-- Add Referral Link form -->
+        <div id="add-referral" style="margin-top:8px;">
+          <input id="referral-title" type="text" placeholder="Referral title (optional)" style="width:100%;margin-bottom:6px;" />
+          <input id="referral-url" type="url" placeholder="Referral URL (https://...)" style="width:100%;margin-bottom:6px;" />
+          <button id="add-referral-btn" style="width:100%;">Add Referral Link</button>
+        </div>
+      </div>
+    </div>
+    <div class="tab-panel" id="rewards-tab" style="display:none;">
+      <div id="rewards-container" class="panel-box">
+        <div id="rewards-balance"></div>
+        <button id="redeem-rewards">Redeem 10 Points</button>
+  <button id="earn-demo">Earn Demo Points</button>
+  <div id="rewards-history"></div>
+      </div>
+      <div id="consent-container" style="display:none;" class="panel-box">
+        <p>This extension uses browsing data to find coupons & track affiliate links. <a id="privacy-link" href="#" target="_blank">Privacy</a></p>
+        <button id="consent-accept">Accept</button>
+        <button id="consent-decline">Decline</button>
+      </div>
+    </div>
+    <div class="tab-panel" id="profile-tab" style="display:none;">
+      <div id="profile-container" class="panel-box">
+        <h4>Profile</h4>
+        <div id="profile-info"></div>
+        <button id="load-profile">Load Profile</button>
+        <button id="edit-profile">Edit Profile</button>
+        <div id="edit-profile-form" style="display:none;">
+          <input id="edit-first-name" type="text" placeholder="First Name" />
+          <input id="edit-last-name" type="text" placeholder="Last Name" />
+          <input id="edit-phone" type="text" placeholder="Phone Number" />
+          <button id="save-profile">Save</button>
+          <button id="cancel-edit">Cancel</button>
+        </div>
+        <button id="change-password-btn">Change Password</button>
+        <div id="change-password-form" style="display:none;">
+          <input id="old-password" type="password" placeholder="Old Password" />
+          <input id="new-password" type="password" placeholder="New Password" />
+          <button id="save-password">Save Password</button>
+          <button id="cancel-password">Cancel</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <script src="popup.js"></script>
+  <script type="module" src="popup.js"></script>
+  <!-- Toast for transient messages -->
+  <div id="toast" role="status" aria-live="polite" style="display:none;position:fixed;bottom:12px;right:12px;background:rgba(0,0,0,0.85);color:#fff;padding:8px 12px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.3);z-index:9999;font-size:12px;"></div>
+  <!-- Always-visible affiliate disclosure (in-product surface, identical wording across all surfaces) -->
+  <div style="font-size:10px;color:#666;padding:6px;border-top:1px solid #eee;">
+    Affiliate disclosure: merchants may pay us affiliate commissions.
+  </div>
 </body>
 </html>
