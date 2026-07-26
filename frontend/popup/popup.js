@@ -38,6 +38,7 @@ async function restoreAuth() {
     document.getElementById('logged-in').style.display='block';
     document.getElementById('user-email').textContent=data.userEmail||'';
   enableAppTabs();
+  switchTab('coupons-tab'); // land on the useful screen, not the account screen
     // If userId missing (e.g., extension reinstalled) try to recover it from JWT payload
     if (!data.userId) {
       try {
@@ -68,6 +69,7 @@ async function login(email, password) {
   document.getElementById('logged-in').style.display='block';
   document.getElementById('user-email').textContent=email;
   enableAppTabs();
+  switchTab('coupons-tab');
 }
 
 async function logout() {
@@ -82,12 +84,29 @@ function enableAppTabs() {
   document.getElementById('coupons-tab-btn').disabled=false;
   document.getElementById('rewards-tab-btn').disabled=false;
   document.getElementById('profile-tab-btn').disabled=false;
+  document.getElementById('tabs').classList.remove('hidden-tabs');
 }
 function disableAppTabs() {
   document.getElementById('coupons-tab-btn').disabled=true;
   document.getElementById('rewards-tab-btn').disabled=true;
   document.getElementById('profile-tab-btn').disabled=true;
+  // Logged out: hide the tab bar entirely — the auth card is the whole screen.
+  document.getElementById('tabs').classList.add('hidden-tabs');
   switchTab('auth-tab');
+}
+
+// Log in / Sign up mode toggle (only one form visible at a time).
+function setAuthMode(mode) {
+  const login = document.getElementById('login-form');
+  const signup = document.getElementById('signup-fields');
+  const mLogin = document.getElementById('mode-login');
+  const mSignup = document.getElementById('mode-signup');
+  if (!login || !signup) return;
+  const isLogin = mode === 'login';
+  login.style.display = isLogin ? 'block' : 'none';
+  signup.style.display = isLogin ? 'none' : 'block';
+  mLogin.classList.toggle('active', isLogin);
+  mSignup.classList.toggle('active', !isLogin);
 }
 function switchTab(id) {
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -354,8 +373,21 @@ async function loadRewards() {
       else if (typeof raw === 'boolean') balVal = raw ? 1 : 0;
       else balVal = 0;
     }
-    // Always show dollar equivalence next to points (1 pt = $0.01).
-    bal.innerHTML = `${fmtPts(balVal).replace(/\((\$[\d.,]+)\)/, '(<span class="usd-part">$1</span>)')}`;
+    // Hero balance: big points number + dollar equivalence (1 pt = $0.01).
+    const usd = CE.points ? CE.points.pointsToDollars(balVal) : '$' + (balVal / 100).toFixed(2);
+    bal.innerHTML = `<div class="pts-big">${balVal.toLocaleString('en-US')}</div>` +
+                    `<div class="pts-usd">points = ${usd}</div>`;
+    // Progress toward the 500-point ($5.00) redemption threshold.
+    const goal = (CE.points && CE.points.REDEEM_THRESHOLD) || 500;
+    const fill = document.getElementById('redeem-progress-fill');
+    const label = document.getElementById('redeem-progress-label');
+    if (fill && label) {
+      const pct = Math.min(100, Math.round((balVal / goal) * 100));
+      fill.style.width = pct + '%';
+      label.textContent = balVal >= goal
+        ? 'You can redeem free gifts now!'
+        : `${balVal.toLocaleString('en-US')} / ${goal} points to your first free gift ($5.00)`;
+    }
     const histDiv = document.getElementById('rewards-history');
     if (histDiv && j.data?.history) {
       histDiv.innerHTML = '<h5>Rewards History</h5>' + j.data.history.slice(-5).map(h => {
@@ -434,6 +466,11 @@ function initConsent() {
 document.addEventListener('DOMContentLoaded', () => {
   localizeStatic();
   initConsent();
+  // Auth screen: Log in / Sign up toggle (one form at a time)
+  const mLogin = document.getElementById('mode-login');
+  const mSignup = document.getElementById('mode-signup');
+  if (mLogin) mLogin.addEventListener('click', () => setAuthMode('login'));
+  if (mSignup) mSignup.addEventListener('click', () => setAuthMode('signup'));
   // Restore auth then load user-specific data
   restoreAuth().then(() => {
   loadReferralLinks();

@@ -151,17 +151,75 @@ input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(229, 50, 45
 input::placeholder { color: var(--ink-3); }
 
 /* ---------- Auth ---------- */
-.auth-divider {
+.auth-card { padding: 18px 16px; }
+.auth-hero { text-align: center; margin-bottom: 14px; }
+.auth-hero img { width: 44px; height: 44px; border-radius: 11px; margin-bottom: 6px; }
+.auth-hero h3 { margin: 0 0 3px; font-size: 16px; letter-spacing: -.2px; }
+.auth-hero h3 em { color: var(--brand); font-style: normal; }
+.auth-hero p { margin: 0; font-size: 11.5px; color: var(--ink-3); }
+
+.auth-toggle {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 12px 0 6px;
-  font-size: 11px;
-  color: var(--ink-3);
+  gap: 4px;
+  padding: 3px;
+  background: #e9e9ee;
+  border-radius: 10px;
+  margin-bottom: 12px;
 }
-.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-#logged-in p { margin: 4px 0 10px; }
-#user-email { font-weight: 700; }
+.mode-btn {
+  flex: 1;
+  margin: 0;
+  padding: 7px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+}
+.mode-btn:hover { background: rgba(255,255,255,.6); border: none; }
+.mode-btn.active { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+
+.auth-form { animation: fadeSlide .18s ease; }
+.field-row { display: flex; gap: 6px; }
+
+/* Logged-in account card */
+.account-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.avatar {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  background: #fdeceb;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.account-label { font-size: 10.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .4px; }
+.account-email { font-weight: 700; font-size: 13px; word-break: break-all; }
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.tab-panel { animation: fadeSlide .16s ease; }
+#tabs.hidden-tabs { display: none; }
+
+/* Redemption progress (toward 500 pts = $5.00) */
+.redeem-progress { margin: 4px 0 12px; }
+.progress-track {
+  height: 8px;
+  background: #ececf1;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #f0a13d, var(--green));
+  border-radius: 999px;
+  transition: width .4s ease;
+}
+.progress-label { font-size: 10.5px; color: var(--ink-3); margin-top: 4px; text-align: center; }
+.pts-big { font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+.pts-usd { color: var(--green); font-weight: 700; font-size: 14px; }
 
 /* ---------- Coupons list ---------- */
 #coupon-list { list-style: none; padding: 0; margin: 0; max-height: 190px; overflow-y: auto; }

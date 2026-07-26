@@ -28,24 +28,41 @@
     <div class="tab-panel" id="auth-tab">
       <div id="auth-section">
         <div id="logged-out">
-          <div class="panel-box">
-            <h4 data-i18n="login">Log in</h4>
-            <input id="login-email" type="email" placeholder="Email" />
-            <input id="login-password" type="password" placeholder="Password" />
-            <button id="login-btn" style="width:100%;" data-i18n="login">Log in</button>
-            <div class="auth-divider"><span data-i18n="signup">Sign up</span></div>
-            <div id="signup-fields">
-              <input id="signup-first" type="text" placeholder="First name" />
-              <input id="signup-last" type="text" placeholder="Last name" />
-              <input id="signup-email" type="email" placeholder="Email" />
-              <input id="signup-password" type="password" placeholder="Password" />
-              <button id="signup-btn" style="width:100%;" data-i18n="createAccount">Create account</button>
+          <div class="panel-box auth-card">
+            <div class="auth-hero">
+              <img src="../icons/icon128.png" alt="" />
+              <h3>Welcome to Coupon<em>Saver</em></h3>
+              <p>Log in to unlock coupons, points and free gifts.</p>
+            </div>
+            <div class="auth-toggle" role="tablist">
+              <button id="mode-login" class="mode-btn active" data-i18n="login">Log in</button>
+              <button id="mode-signup" class="mode-btn" data-i18n="signup">Sign up</button>
+            </div>
+            <div id="login-form" class="auth-form">
+              <input id="login-email" type="email" placeholder="Email" autocomplete="email" />
+              <input id="login-password" type="password" placeholder="Password" autocomplete="current-password" />
+              <button id="login-btn" class="btn-primary" style="width:100%;" data-i18n="login">Log in</button>
+            </div>
+            <div id="signup-fields" class="auth-form" style="display:none;">
+              <div class="field-row">
+                <input id="signup-first" type="text" placeholder="First name" autocomplete="given-name" />
+                <input id="signup-last" type="text" placeholder="Last name" autocomplete="family-name" />
+              </div>
+              <input id="signup-email" type="email" placeholder="Email" autocomplete="email" />
+              <input id="signup-password" type="password" placeholder="Password" autocomplete="new-password" />
+              <button id="signup-btn" class="btn-primary" style="width:100%;" data-i18n="createAccount">Create account</button>
             </div>
           </div>
         </div>
         <div id="logged-in" style="display:none;">
-          <div class="panel-box">
-            <p>Logged in as <span id="user-email"></span></p>
+          <div class="panel-box account-card">
+            <div class="account-row">
+              <div class="avatar" id="avatar-badge">👤</div>
+              <div>
+                <div class="account-label">Signed in as</div>
+                <div class="account-email" id="user-email"></div>
+              </div>
+            </div>
             <button id="logout-btn" style="width:100%;" data-i18n="logout">Log out</button>
           </div>
         </div>
@@ -143,6 +160,10 @@
     <div class="tab-panel" id="rewards-tab" style="display:none;">
       <div id="rewards-container" class="panel-box">
         <div id="rewards-balance"></div>
+        <div class="redeem-progress">
+          <div class="progress-track"><div class="progress-fill" id="redeem-progress-fill"></div></div>
+          <div class="progress-label" id="redeem-progress-label"></div>
+        </div>
         <button id="open-store" data-i18n="openStore">Free gifts store</button>
         <button id="redeem-rewards">Redeem 10 points ($0.10)</button>
         <button id="earn-demo">Earn Demo Points</button>
