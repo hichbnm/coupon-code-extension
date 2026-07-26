@@ -42,6 +42,20 @@ hardening with zod (fail-soft; `STRICT_ENV=true` to fail fast). `server.ts` bind
 Price-history ingestion module (Puppeteer scrape, manual endpoints + optional interval
 job). Deploy runbook in `DEPLOY.md`.
 
+## UI/UX + spec-gap pass ✅
+- Popup fully redesigned (brand header + logo, segmented tabs, card system, primary
+  Apply CTA, coupon tickets, collapsed Advanced/admin tools) — same element ids, no
+  logic breakage.
+- Dollar equivalence on every points display (popup balance, history, redeem button,
+  best coupon) — spec: "show the dollar equivalence everywhere".
+- Popup localized via data-i18n (22 keys × 6 locales).
+- Overlay: logo+brand header; result state after Apply — "You saved $X with CODE!"
+  (+points) or "Best price guaranteed" when no coupon works (spec).
+- Overlay reopens when the cart changes and coupons exist (spec) — injection still
+  requires a fresh user click (policy).
+- Unknown-coupon saving is evidence-based (price drop / success message), not a stub.
+- Store page restyled to the same design system.
+
 ## Verification
 `npm run test:fe` (17 tests) green · `npm run build` clean · `npm run build:ext` produces
 all packages. E2E driver `e2e/stub-and-drive.js` needs Chrome for Testing (stable Chrome
