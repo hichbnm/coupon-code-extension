@@ -213,33 +213,9 @@ function getSiteConfig(domain) {
     }
   } catch {}
 
-  // 3. If on cart/checkout, try all coupons
-  if (isCartPage && coupons.length > 0) {
-    // Example: Find coupon input and apply button (site-specific selectors needed)
-  const couponInput = siteCfg?.selectors?.couponInput ? document.querySelector(siteCfg.selectors.couponInput) : document.querySelector('input[name*=coupon], input[id*=coupon]');
-  const applyBtn = siteCfg?.selectors?.applyButton ? document.querySelector(siteCfg.selectors.applyButton) : document.querySelector('button[name*=apply], button[id*=apply]');
-    if (couponInput && applyBtn) {
-      // Optional: Observe DOM for feedback (site-specific)
-      let bestCoupon = null;
-      let maxDiscount = 0;
-      // TODO: Customize selectors and discount extraction per site
-      const observer = new MutationObserver(() => {
-        // Example: Check for discount message or price update
-        // let discount = ...
-        // if (discount > maxDiscount) { maxDiscount = discount; bestCoupon = ... }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-      for (const coupon of coupons) {
-        const code = coupon.code || coupon.couponTtile || coupon.couponText; // adapt to backend field names
-        couponInput.value = code || '';
-        applyBtn.click();
-        await new Promise(r => setTimeout(r, 2000));
-        // Optionally, check if discount applied and report best coupon
-      }
-      observer.disconnect();
-      // TODO: Show best coupon to user
-    }
-  }
+  // NOTE: coupons are applied ONLY via an explicit user gesture (overlay Apply button
+  // or the popup), never automatically at page load — Google policy requires the
+  // click-then-benefit sequence. (A legacy auto-apply-on-load block was removed here.)
 
   // 4. Listen for the user entering a NEW coupon code. Save it to our database only
   // when there is evidence it worked: the total dropped, or a success message appeared.
@@ -350,6 +326,10 @@ function getSiteConfig(domain) {
       if (worked && discountAbs > maxDiscountAbs) {
         maxDiscountAbs = discountAbs;
         best = { code, discountAbs, discountPct };
+      } else if (worked && !best) {
+        // Success message but the page's price element wasn't measurable: the coupon
+        // still applied — record it as a benefit with unknown amount.
+        best = { code, discountAbs: 0, discountPct: 0 };
       }
     }
     console.log('Extension: Best coupon found:', best);
@@ -441,10 +421,16 @@ function getSiteConfig(domain) {
               });
             } catch {}
             const best = await applyAllCoupons();
-            engine.benefitRealized({ applied: !!best, discount: best?.discountAbs || 0 });
-            // Show the outcome: savings + points earned, or "best price guaranteed" (spec).
+            // Show the outcome first: savings + points earned, or "best price guaranteed".
             if (handle && handle.showResult) handle.showResult(best, best ? estimate.points : null);
             else if (handle) handle.destroy();
+            // Fire the gated injection AFTER the shopper sees the result (same click,
+            // same realized benefit — the redirect otherwise races the result card).
+            if (best) {
+              setTimeout(() => engine.benefitRealized({ applied: true, discount: best.discountAbs || 0 }), 2600);
+            } else {
+              engine.benefitRealized({ applied: false, discount: 0 });
+            }
           }
         }
       });

@@ -125,10 +125,12 @@
     function showResult(best, earnedPoints) {
       const card = shadow.querySelector('.card');
       if (!card) return;
-      const saved = best && best.discountAbs > 0;
-      const big = saved
-        ? t('youSaved', { amount: '$' + best.discountAbs.toFixed(2), code: best.code })
-        : t('bestPriceGuaranteed');
+      const saved = !!best;
+      const big = !best
+        ? t('bestPriceGuaranteed')
+        : (best.discountAbs > 0
+            ? t('youSaved', { amount: '$' + best.discountAbs.toFixed(2), code: best.code })
+            : t('couponApplied', { code: best.code }));
       const sub = earnedPoints != null ? `+${points.formatPoints(earnedPoints)}` : '';
       card.innerHTML = `
         <button class="x" title="close">&#10005;</button>

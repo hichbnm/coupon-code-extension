@@ -109,13 +109,15 @@ const getCoupons = async (
         };
       }
   
-      // 2. Get price and timestamp (price history), sorted by timestamp in descending order
-      const priceHistory = await productModel.find(
+      // 2. Get price history from the price collection (one row per observation).
+      // (Previously read productModel, which is unique per productUrl — history was
+      // capped at a single point.)
+      const priceHistory = await productPriceModel.find(
         { productUrl },
         { _id: 0, price: 1, timestamp: 1 }
       )
         .sort({ timestamp: -1 }) // Sort by timestamp in descending order
-        .limit(10); // Limit the history to 10 entries
+        .limit(30); // Limit the history
       console.log(priceHistory);
       // 3. Normalize and combine the price history into a canonical array of { timestamp, price }
       // Convert price to a Number (strip currency symbols) and ensure timestamp is ISO string.

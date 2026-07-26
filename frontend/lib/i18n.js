@@ -8,6 +8,7 @@ const SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'it'];
 
 const MESSAGES = {
   en: {
+    couponApplied: 'Code {code} applied successfully!',
     headlineCount: 'We have {count} coupons — we search the web for promo codes and never hide high-value ones.',
     foundForCart: 'We found coupons for your shopping cart.',
     applyBtn: 'Apply coupons and also give me my points. I want to save immediately and close this window.',
@@ -28,6 +29,7 @@ const MESSAGES = {
     tagline: 'Every coupon. Every store.'
   },
   es: {
+    couponApplied: '¡Código {code} aplicado con éxito!',
     headlineCount: 'Tenemos {count} cupones — buscamos en la web códigos de promoción y nunca ocultamos los de alto valor.',
     foundForCart: 'Encontramos cupones para tu carrito de compras.',
     applyBtn: 'Aplicar cupones y darme mis puntos. Quiero ahorrar ya y cerrar esta ventana.',
@@ -48,6 +50,7 @@ const MESSAGES = {
     tagline: 'Cada cupón. Cada tienda.'
   },
   fr: {
+    couponApplied: 'Code {code} appliqué avec succès !',
     headlineCount: 'Nous avons {count} coupons — nous parcourons le web pour trouver des codes promo et ne cachons jamais ceux à forte valeur.',
     foundForCart: 'Nous avons trouvé des coupons pour votre panier.',
     applyBtn: 'Appliquer les coupons et me donner mes points. Je veux économiser immédiatement et fermer cette fenêtre.',
@@ -68,6 +71,7 @@ const MESSAGES = {
     tagline: 'Chaque coupon. Chaque boutique.'
   },
   de: {
+    couponApplied: 'Code {code} erfolgreich angewendet!',
     headlineCount: 'Wir haben {count} Gutscheine — wir durchsuchen das Web nach Promo-Codes und verbergen niemals hochwertige.',
     foundForCart: 'Wir haben Gutscheine für Ihren Warenkorb gefunden.',
     applyBtn: 'Gutscheine anwenden und mir meine Punkte geben. Ich möchte sofort sparen und dieses Fenster schließen.',
@@ -88,6 +92,7 @@ const MESSAGES = {
     tagline: 'Jeder Gutschein. Jeder Shop.'
   },
   pt: {
+    couponApplied: 'Código {code} aplicado com sucesso!',
     headlineCount: 'Temos {count} cupons — pesquisamos na web por códigos promocionais e nunca escondemos os de alto valor.',
     foundForCart: 'Encontramos cupons para o seu carrinho de compras.',
     applyBtn: 'Aplicar cupons e também me dar meus pontos. Quero economizar imediatamente e fechar esta janela.',
@@ -108,6 +113,7 @@ const MESSAGES = {
     tagline: 'Todo cupom. Toda loja.'
   },
   it: {
+    couponApplied: 'Codice {code} applicato con successo!',
     headlineCount: 'Abbiamo {count} coupon — cerchiamo sul web i codici promozionali e non nascondiamo mai quelli di alto valore.',
     foundForCart: 'Abbiamo trovato coupon per il tuo carrello.',
     applyBtn: 'Applica i coupon e dammi anche i miei punti. Voglio risparmiare subito e chiudere questa finestra.',
