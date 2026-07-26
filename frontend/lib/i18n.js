@@ -13,7 +13,16 @@ const MESSAGES = {
     reopen: 'This window will reopen if a coupon is found.',
     emailPrompt: 'Submit your email to secure your points and bonuses.',
     seeFreeStuff: 'See the free stuff you have enough points for',
-    disclosure: 'Affiliate disclosure: merchants may pay us affiliate commissions.'
+    disclosure: 'Affiliate disclosure: merchants may pay us affiliate commissions.',
+    bestPriceGuaranteed: 'Best price guaranteed — no coupon beat the current price.',
+    youSaved: 'You saved {amount} with code {code}!',
+    tabAccount: 'Account', tabCoupons: 'Coupons', tabRewards: 'Rewards', tabProfile: 'Profile',
+    login: 'Log in', signup: 'Sign up', createAccount: 'Create account', logout: 'Log out',
+    fetchCoupons: 'Find coupons', applyCoupons: 'Apply coupons', addWatchlist: 'Watch this item',
+    priceHistory: 'Price history', comparePrices: 'Compare prices', openStore: 'Free gifts store',
+    redeemBtn: 'Redeem', yourWatchlist: 'Your watchlist', couponsHeader: 'Coupons for this site',
+    bestApplied: 'Best coupon applied', compareHeader: 'Price comparison',
+    tagline: 'Every coupon. Every store.'
   },
   es: {
     headlineCount: 'Tenemos {count} cupones — buscamos en la web códigos de promoción y nunca ocultamos los de alto valor.',
@@ -24,7 +33,16 @@ const MESSAGES = {
     reopen: 'Esta ventana se reabrirá si se encuentra un cupón.',
     emailPrompt: 'Envía tu correo para asegurar tus puntos y bonificaciones.',
     seeFreeStuff: 'Mira los regalos para los que tienes suficientes puntos',
-    disclosure: 'Divulgación de afiliados: los comercios pueden pagarnos comisiones de afiliado.'
+    disclosure: 'Divulgación de afiliados: los comercios pueden pagarnos comisiones de afiliado.',
+    bestPriceGuaranteed: 'Mejor precio garantizado — ningún cupón superó el precio actual.',
+    youSaved: '¡Ahorraste {amount} con el código {code}!',
+    tabAccount: 'Cuenta', tabCoupons: 'Cupones', tabRewards: 'Recompensas', tabProfile: 'Perfil',
+    login: 'Iniciar sesión', signup: 'Registrarse', createAccount: 'Crear cuenta', logout: 'Cerrar sesión',
+    fetchCoupons: 'Buscar cupones', applyCoupons: 'Aplicar cupones', addWatchlist: 'Vigilar este artículo',
+    priceHistory: 'Historial de precios', comparePrices: 'Comparar precios', openStore: 'Tienda de regalos',
+    redeemBtn: 'Canjear', yourWatchlist: 'Tu lista de seguimiento', couponsHeader: 'Cupones para este sitio',
+    bestApplied: 'Mejor cupón aplicado', compareHeader: 'Comparación de precios',
+    tagline: 'Cada cupón. Cada tienda.'
   },
   fr: {
     headlineCount: 'Nous avons {count} coupons — nous parcourons le web pour trouver des codes promo et ne cachons jamais ceux à forte valeur.',
@@ -35,7 +53,16 @@ const MESSAGES = {
     reopen: 'Cette fenêtre se rouvrira si un coupon est trouvé.',
     emailPrompt: 'Envoyez votre e-mail pour sécuriser vos points et bonus.',
     seeFreeStuff: 'Voir les cadeaux pour lesquels vous avez assez de points',
-    disclosure: 'Divulgation d’affiliation : les marchands peuvent nous verser des commissions d’affiliation.'
+    disclosure: 'Divulgation d’affiliation : les marchands peuvent nous verser des commissions d’affiliation.',
+    bestPriceGuaranteed: 'Meilleur prix garanti — aucun coupon n’a battu le prix actuel.',
+    youSaved: 'Vous avez économisé {amount} avec le code {code} !',
+    tabAccount: 'Compte', tabCoupons: 'Coupons', tabRewards: 'Récompenses', tabProfile: 'Profil',
+    login: 'Se connecter', signup: 'S’inscrire', createAccount: 'Créer un compte', logout: 'Se déconnecter',
+    fetchCoupons: 'Trouver des coupons', applyCoupons: 'Appliquer les coupons', addWatchlist: 'Suivre cet article',
+    priceHistory: 'Historique des prix', comparePrices: 'Comparer les prix', openStore: 'Boutique cadeaux',
+    redeemBtn: 'Échanger', yourWatchlist: 'Votre liste de suivi', couponsHeader: 'Coupons pour ce site',
+    bestApplied: 'Meilleur coupon appliqué', compareHeader: 'Comparaison des prix',
+    tagline: 'Chaque coupon. Chaque boutique.'
   },
   de: {
     headlineCount: 'Wir haben {count} Gutscheine — wir durchsuchen das Web nach Promo-Codes und verbergen niemals hochwertige.',
@@ -46,7 +73,16 @@ const MESSAGES = {
     reopen: 'Dieses Fenster öffnet sich erneut, wenn ein Gutschein gefunden wird.',
     emailPrompt: 'Senden Sie Ihre E-Mail, um Ihre Punkte und Boni zu sichern.',
     seeFreeStuff: 'Sehen Sie die Gratisartikel, für die Sie genug Punkte haben',
-    disclosure: 'Affiliate-Hinweis: Händler zahlen uns möglicherweise Affiliate-Provisionen.'
+    disclosure: 'Affiliate-Hinweis: Händler zahlen uns möglicherweise Affiliate-Provisionen.',
+    bestPriceGuaranteed: 'Bestpreis garantiert — kein Gutschein hat den aktuellen Preis unterboten.',
+    youSaved: 'Sie haben {amount} mit dem Code {code} gespart!',
+    tabAccount: 'Konto', tabCoupons: 'Gutscheine', tabRewards: 'Prämien', tabProfile: 'Profil',
+    login: 'Anmelden', signup: 'Registrieren', createAccount: 'Konto erstellen', logout: 'Abmelden',
+    fetchCoupons: 'Gutscheine finden', applyCoupons: 'Gutscheine anwenden', addWatchlist: 'Artikel beobachten',
+    priceHistory: 'Preisverlauf', comparePrices: 'Preise vergleichen', openStore: 'Geschenke-Shop',
+    redeemBtn: 'Einlösen', yourWatchlist: 'Ihre Beobachtungsliste', couponsHeader: 'Gutscheine für diese Seite',
+    bestApplied: 'Bester angewendeter Gutschein', compareHeader: 'Preisvergleich',
+    tagline: 'Jeder Gutschein. Jeder Shop.'
   },
   pt: {
     headlineCount: 'Temos {count} cupons — pesquisamos na web por códigos promocionais e nunca escondemos os de alto valor.',
@@ -57,7 +93,16 @@ const MESSAGES = {
     reopen: 'Esta janela reabrirá se um cupom for encontrado.',
     emailPrompt: 'Envie seu e-mail para garantir seus pontos e bônus.',
     seeFreeStuff: 'Veja os brindes para os quais você tem pontos suficientes',
-    disclosure: 'Divulgação de afiliados: os comerciantes podem nos pagar comissões de afiliados.'
+    disclosure: 'Divulgação de afiliados: os comerciantes podem nos pagar comissões de afiliados.',
+    bestPriceGuaranteed: 'Melhor preço garantido — nenhum cupom superou o preço atual.',
+    youSaved: 'Você economizou {amount} com o código {code}!',
+    tabAccount: 'Conta', tabCoupons: 'Cupons', tabRewards: 'Recompensas', tabProfile: 'Perfil',
+    login: 'Entrar', signup: 'Cadastrar', createAccount: 'Criar conta', logout: 'Sair',
+    fetchCoupons: 'Buscar cupons', applyCoupons: 'Aplicar cupons', addWatchlist: 'Acompanhar este item',
+    priceHistory: 'Histórico de preços', comparePrices: 'Comparar preços', openStore: 'Loja de presentes',
+    redeemBtn: 'Resgatar', yourWatchlist: 'Sua lista de acompanhamento', couponsHeader: 'Cupons para este site',
+    bestApplied: 'Melhor cupom aplicado', compareHeader: 'Comparação de preços',
+    tagline: 'Todo cupom. Toda loja.'
   },
   it: {
     headlineCount: 'Abbiamo {count} coupon — cerchiamo sul web i codici promozionali e non nascondiamo mai quelli di alto valore.',
@@ -68,7 +113,16 @@ const MESSAGES = {
     reopen: 'Questa finestra si riaprirà se viene trovato un coupon.',
     emailPrompt: 'Invia la tua email per assicurarti punti e bonus.',
     seeFreeStuff: 'Guarda i regali per cui hai abbastanza punti',
-    disclosure: 'Informativa di affiliazione: i commercianti potrebbero pagarci commissioni di affiliazione.'
+    disclosure: 'Informativa di affiliazione: i commercianti potrebbero pagarci commissioni di affiliazione.',
+    bestPriceGuaranteed: 'Miglior prezzo garantito — nessun coupon ha battuto il prezzo attuale.',
+    youSaved: 'Hai risparmiato {amount} con il codice {code}!',
+    tabAccount: 'Account', tabCoupons: 'Coupon', tabRewards: 'Premi', tabProfile: 'Profilo',
+    login: 'Accedi', signup: 'Registrati', createAccount: 'Crea account', logout: 'Esci',
+    fetchCoupons: 'Trova coupon', applyCoupons: 'Applica coupon', addWatchlist: 'Segui questo articolo',
+    priceHistory: 'Storico prezzi', comparePrices: 'Confronta prezzi', openStore: 'Negozio regali',
+    redeemBtn: 'Riscatta', yourWatchlist: 'La tua lista', couponsHeader: 'Coupon per questo sito',
+    bestApplied: 'Miglior coupon applicato', compareHeader: 'Confronto prezzi',
+    tagline: 'Ogni coupon. Ogni negozio.'
   }
 };
 

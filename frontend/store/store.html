@@ -4,23 +4,45 @@
   <meta charset="utf-8">
   <title>Free Gifts Store</title>
   <style>
-    body { font-family: system-ui, Arial, sans-serif; max-width: 720px; margin: 20px auto; color: #1a1a1a; }
-    h2 { margin-bottom: 4px; }
-    .balance { color: #0a7d33; font-weight: 600; margin-bottom: 16px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .card { border: 1px solid #e0e0e0; border-radius: 10px; padding: 12px; }
-    .card h4 { margin: 0 0 6px; }
-    .cost { font-weight: 700; }
-    .locked { opacity: .55; }
-    button { padding: 8px 12px; border: none; border-radius: 8px; background: #e5322d; color: #fff; cursor: pointer; }
-    button:disabled { background: #bbb; cursor: not-allowed; }
-    .disc { font-size: 11px; color: #666; margin-top: 20px; border-top: 1px solid #eee; padding-top: 8px; }
-    .section-title { margin-top: 22px; }
-    #status { color: #666; font-size: 13px; min-height: 18px; }
+    :root { --brand:#e5322d; --green:#0a7d33; --ink:#1a1a1a; --ink2:#55555e; --ink3:#8a8a94;
+            --bg:#f4f4f6; --card:#fff; --line:#e6e6ea; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; max-width: 760px;
+           margin: 0 auto; padding: 0 16px 32px; color: var(--ink); background: var(--bg); }
+    .hero { display:flex; align-items:center; gap:12px; padding:20px 0 12px; }
+    .hero img { width:40px; height:40px; border-radius:10px; }
+    .hero h2 { margin:0; font-size:22px; letter-spacing:-.3px; }
+    .hero h2 em { color: var(--brand); font-style: normal; }
+    .hero .sub { color: var(--ink3); font-size: 13px; }
+    .balance { display:inline-block; background:#e9f7ee; color:var(--green); font-weight:700;
+               padding:8px 14px; border-radius:999px; margin-bottom:14px; font-size:14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px;
+            box-shadow:0 1px 3px rgba(20,20,30,.07); display:flex; flex-direction:column; gap:8px;
+            transition: transform .12s, box-shadow .12s; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(20,20,30,.1); }
+    .card h4 { margin:0; font-size:15px; }
+    .card > div:nth-child(2) { color: var(--ink2); font-size: 12.5px; flex: 1; }
+    .cost { font-weight: 800; color: var(--green); }
+    .locked { opacity:.6; }
+    button { padding:10px 12px; border:none; border-radius:9px; background:var(--brand); color:#fff;
+             font-weight:700; font-size:13px; cursor:pointer; }
+    button:hover { background:#c92a26; }
+    button:disabled { background:#c9c9cf; cursor:not-allowed; }
+    .disc { font-size:11px; color:var(--ink3); margin-top:28px; border-top:1px solid var(--line); padding-top:10px; }
+    .section-title { margin: 26px 0 10px; font-size:13px; font-weight:700; text-transform:uppercase;
+                     letter-spacing:.5px; color: var(--ink3); }
+    #status { color:var(--ink2); font-size:13px; min-height:18px; }
   </style>
 </head>
 <body>
-  <h2>Free Gifts Store</h2>
+  <div class="hero">
+    <img src="../icons/icon128.png" alt="CouponSaver logo" />
+    <div>
+      <h2>Coupon<em>Saver</em> — Free Gifts Store</h2>
+      <div class="sub">Redeem your points for real rewards. 1 point = $0.01.</div>
+    </div>
+  </div>
   <div class="balance" id="balance">Balance: —</div>
   <div id="status"></div>
 

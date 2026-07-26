@@ -45,7 +45,15 @@
         .x{position:absolute;top:6px;left:8px;font-size:13px;line-height:1;background:none;
           border:none;cursor:pointer;color:#888;padding:2px 4px;}
         .x:hover{color:#333;}
-        .brand{font-weight:700;margin:2px 0 6px 16px;font-size:15px;}
+        .brand{display:flex;align-items:center;gap:8px;font-weight:800;margin:2px 0 8px 16px;font-size:15px;letter-spacing:-.2px;}
+        .brand img{width:22px;height:22px;border-radius:6px;}
+        .brand em{color:#e5322d;font-style:normal;}
+        .result{text-align:center;padding:18px 6px;}
+        .result .big{font-size:17px;font-weight:800;margin-bottom:6px;}
+        .result.saved .big{color:#0a7d33;}
+        .result .sub{font-size:12px;color:#555;margin-bottom:12px;}
+        .result .ok{padding:10px 18px;border:none;border-radius:8px;background:#1a1a1a;color:#fff;
+          font-size:13px;font-weight:700;cursor:pointer;}
         .headline{font-size:11px;color:#444;margin-bottom:8px;}
         .found{font-size:15px;font-weight:600;margin-bottom:6px;}
         .points{font-size:13px;margin:6px 0;}
@@ -71,7 +79,7 @@
       <div class="card">
         <button class="x" title="close">&#10005;</button>
         <div class="side">${t('seeFreeStuff')}${sideItems}</div>
-        <div class="brand">${opts.brand || 'CouponSaver'}</div>
+        <div class="brand">${opts.logoUrl ? `<img src="${opts.logoUrl}" alt=""/>` : ''}<span>Coupon<em>Saver</em></span></div>
         <div class="headline">${t('headlineCount', { count })}</div>
         <div class="found">${t('foundForCart')}</div>
         <div class="points">Balance: ${points.formatPoints(opts.pointsBalance || 0)}</div>
@@ -94,7 +102,33 @@
     });
 
     host.appendChild(rootEl);
-    return { destroy() { rootEl.remove(); } };
+
+    // Replace the card body with a result state after Apply:
+    //  - a coupon worked  -> "You saved $X with code Y!" + points earned
+    //  - none worked      -> "Best price guaranteed" (spec requirement)
+    function showResult(best, earnedPoints) {
+      const card = shadow.querySelector('.card');
+      if (!card) return;
+      const saved = best && best.discountAbs > 0;
+      const big = saved
+        ? t('youSaved', { amount: '$' + best.discountAbs.toFixed(2), code: best.code })
+        : t('bestPriceGuaranteed');
+      const sub = earnedPoints != null ? `+${points.formatPoints(earnedPoints)}` : '';
+      card.innerHTML = `
+        <button class="x" title="close">&#10005;</button>
+        <div class="brand">${opts.logoUrl ? `<img src="${opts.logoUrl}" alt=""/>` : ''}<span>Coupon<em>Saver</em></span></div>
+        <div class="result ${saved ? 'saved' : ''}">
+          <div class="big">${saved ? '🎉 ' : '✓ '}${big}</div>
+          <div class="sub">${sub}</div>
+          <button class="ok">OK</button>
+        </div>
+        <div class="disc">${t('disclosure')}</div>`;
+      const close = () => rootEl.remove();
+      card.querySelector('.x').addEventListener('click', close);
+      card.querySelector('.ok').addEventListener('click', close);
+    }
+
+    return { destroy() { rootEl.remove(); }, showResult };
   }
 
   CE.Overlay = { render };

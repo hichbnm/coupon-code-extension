@@ -241,19 +241,35 @@ function getSiteConfig(domain) {
     }
   }
 
-  // 4. Listen for user entering a new coupon
+  // 4. Listen for the user entering a NEW coupon code. Save it to our database only
+  // when there is evidence it worked: the total dropped, or a success message appeared.
   document.addEventListener('submit', async (e) => {
     const form = e.target;
     if (form && form.querySelector('input[name*=coupon], input[id*=coupon]')) {
       const input = form.querySelector('input[name*=coupon], input[id*=coupon]');
-      const code = input.value;
-      // After submit, check if coupon worked (site-specific logic)
+      const code = (input.value || '').trim();
+      if (!code) return;
+      // Skip codes we already know for this site.
+      const known = coupons.some(c => (c.code || c.couponTtile || c.couponTitle || c.couponText) === code);
+      if (known) return;
+
+      const priceSel = siteCfg?.selectors?.price;
+      const before = priceSel ? parsePriceGeneric(document.querySelector(priceSel)?.innerText) : null;
+
       setTimeout(async () => {
-        // TODO: Detect if coupon worked (site-specific)
-        const worked = true;
+        let worked = false;
+        if (priceSel && before != null) {
+          const after = parsePriceGeneric(document.querySelector(priceSel)?.innerText);
+          if (after != null && after < before) worked = true;
+        }
+        if (!worked) {
+          const successSel = siteCfg?.selectors?.successMessage ||
+            '.success, .promo-applied, .coupon-applied, .discount-applied, [class*=success], [class*=applied]';
+          const msgEl = document.querySelector(successSel);
+          if (msgEl && /applied|success|accepted/i.test(msgEl.innerText || '')) worked = true;
+        }
         if (worked) {
-          // TODO: Get userId if available
-          await saveCoupon(domain, code, 'User submitted');
+          await saveCoupon(domain, code, 'User submitted — verified working');
         }
       }, 3000);
     }
@@ -411,6 +427,7 @@ function getSiteConfig(domain) {
       engine.show({ merchant: domain, cartItems });
       handle = CE.Overlay.render(document.body, {
         locale, count, brand: 'CouponSaver', rate, estimate, hasEmail, pointsBalance, eligibleItems,
+        logoUrl: chrome.runtime.getURL('icons/icon128.png'),
         callbacks: {
           onClose: () => { engine.close(); if (handle) handle.destroy(); },
           onEmailSubmit: (email) => { try { chrome.storage.local.set({ userEmail: email }); } catch {} },
@@ -425,17 +442,33 @@ function getSiteConfig(domain) {
             } catch {}
             const best = await applyAllCoupons();
             engine.benefitRealized({ applied: !!best, discount: best?.discountAbs || 0 });
-            if (handle) handle.destroy();
+            // Show the outcome: savings + points earned, or "best price guaranteed" (spec).
+            if (handle && handle.showResult) handle.showResult(best, best ? estimate.points : null);
+            else if (handle) handle.destroy();
           }
         }
       });
     }
     show();
 
-    // Clear activation when the cart or store changes (Google "one gesture = one injection").
-    const obs = new MutationObserver(() => {
+    // Clear activation when the cart or store changes ("one gesture = one injection"),
+    // and REOPEN the window on a cart change while coupons exist (spec: "this window
+    // will reopen if a coupon is found") — injection still requires a fresh click.
+    const overlayVisible = () => !!document.getElementById('coupon-ext-host');
+    let reopenTimer = null;
+    const obs = new MutationObserver((mutations) => {
+      // Ignore mutations caused solely by our own overlay mounting/unmounting.
+      const external = mutations.some(m =>
+        ![...m.addedNodes, ...m.removedNodes].every(n => n.id === 'coupon-ext-host'));
+      if (!external) return;
       const now = extractCartItems();
       engine.updateCart({ merchant: domain, cartItems: now });
+      if (engine.state === 'IDLE' && !overlayVisible() && now.length) {
+        clearTimeout(reopenTimer);
+        reopenTimer = setTimeout(() => {
+          if (engine.state === 'IDLE' && !overlayVisible()) show();
+        }, 1500);
+      }
     });
     obs.observe(document.body, { childList: true, subtree: true });
   }

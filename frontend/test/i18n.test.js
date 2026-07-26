@@ -27,7 +27,7 @@ test('SUPPORTED lists six locales', () => {
 });
 
 test('all supported locales are fully translated (no fallback to en)', () => {
-  const keys = ['headlineCount', 'foundForCart', 'applyBtn', 'neverSuppress', 'pointsFooter', 'reopen', 'emailPrompt', 'seeFreeStuff', 'disclosure'];
+  const keys = ['headlineCount', 'foundForCart', 'applyBtn', 'neverSuppress', 'pointsFooter', 'reopen', 'emailPrompt', 'seeFreeStuff', 'disclosure', 'bestPriceGuaranteed', 'youSaved', 'applyCoupons'];
   for (const loc of ['es', 'fr', 'de', 'pt', 'it']) {
     for (const k of keys) {
       const localized = t(k, loc);
@@ -35,6 +35,11 @@ test('all supported locales are fully translated (no fallback to en)', () => {
       assert.notStrictEqual(localized, t(k, 'en'), `${loc}.${k} should differ from en`);
     }
   }
+});
+
+test('youSaved interpolates amount and code', () => {
+  const s = t('youSaved', 'en', { amount: '$5.00', code: 'SAVE5' });
+  assert.ok(s.includes('$5.00') && s.includes('SAVE5'));
 });
 
 test('each locale disclosure conveys the affiliate-commission meaning', () => {

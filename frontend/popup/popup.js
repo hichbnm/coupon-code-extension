@@ -3,6 +3,25 @@
 import { addToWatchlist, getPriceHistory, comparePrices, getRewards, redeemRewards, getReferralLinks, fetchCoupons, fetchWatchlist, setAuthToken, trackAffiliate, addReferralLink, saveCoupon, getProfile, updateProfile, changePassword, updateProductPrice, addNewWebsite, addNewProduct, removeReferralLink, removeProductFromWatchlistCE } from '../utils/api.js';
 
 const API_BASE = 'http://localhost:5000/api/v1';
+
+// ---- i18n + points helpers (from classic scripts loaded before this module) ----
+const CE = (typeof window !== 'undefined' && window.__CE) || {};
+const LOCALE = CE.i18n ? CE.i18n.pickLocale(navigator.language) : 'en';
+const t = (key, vars) => (CE.i18n ? CE.i18n.t(key, LOCALE, vars) : key);
+// Every points display must include dollar equivalence (1 pt = $0.01).
+const fmtPts = (p) => (CE.points ? CE.points.formatPoints(p) : `${p} points ($${((Number(p)||0)/100).toFixed(2)})`);
+
+// Localize all static labels marked with data-i18n (switches to the user's language).
+function localizeStatic() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    const s = t(key);
+    if (s && s !== key) el.textContent = s;
+  });
+  const redeemBtn = document.getElementById('redeem-rewards');
+  if (redeemBtn) redeemBtn.textContent = `${t('redeemBtn')} 10 points ($0.10)`;
+}
+
 async function authFetch(path, opts={}) {
   const token = await new Promise(r=>chrome.storage.local.get(['authToken'],v=>r(v.authToken)));
   const headers = { 'Content-Type': 'application/json', ...(opts.headers||{}) };
@@ -319,7 +338,7 @@ async function loadRewards() {
       if (res.status === 401 || res.status === 403) {
         bal.textContent = 'Balance: (login to view)';
       } else {
-        bal.textContent = 'Balance: 0';
+        bal.textContent = fmtPts(0);
       }
       return;
     }
@@ -335,10 +354,15 @@ async function loadRewards() {
       else if (typeof raw === 'boolean') balVal = raw ? 1 : 0;
       else balVal = 0;
     }
-    bal.textContent = `Points Balance: ${balVal}`;
+    // Always show dollar equivalence next to points (1 pt = $0.01).
+    bal.innerHTML = `${fmtPts(balVal).replace(/\((\$[\d.,]+)\)/, '(<span class="usd-part">$1</span>)')}`;
     const histDiv = document.getElementById('rewards-history');
     if (histDiv && j.data?.history) {
-      histDiv.innerHTML = '<h5>Rewards History</h5>' + j.data.history.slice(-5).map(h=>`<div class="hist-row">${new Date(h.createdAt).toLocaleDateString()} +${h.points} (${h.reason})</div>`).join('');
+      histDiv.innerHTML = '<h5>Rewards History</h5>' + j.data.history.slice(-5).map(h => {
+        const sign = h.points >= 0 ? '+' : '';
+        const usd = `$${(Math.abs(h.points) / 100).toFixed(2)}`;
+        return `<div class="hist-row">${new Date(h.createdAt).toLocaleDateString()} ${sign}${h.points} pts (${sign}${usd}) — ${h.reason}</div>`;
+      }).join('');
     }
   } catch {}
 }
@@ -408,6 +432,7 @@ function initConsent() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  localizeStatic();
   initConsent();
   // Restore auth then load user-specific data
   restoreAuth().then(() => {
@@ -470,14 +495,16 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         if (!response || !response.best) {
-          status.textContent = 'No successful coupons applied.';
+          // Spec: if no coupon works, show "best price guaranteed".
+          status.textContent = '';
+          document.getElementById('best-coupon-content').textContent = t('bestPriceGuaranteed');
           return;
         }
   const bestDiv = document.getElementById('best-coupon-content');
   const dPct = response.best.discountPct || response.best.discount || '';
-  const dAbs = response.best.discountAbs ? ` (~${response.best.discountAbs.toFixed(2)})` : '';
+  const dAbs = response.best.discountAbs ? ` (~$${response.best.discountAbs.toFixed(2)})` : '';
   status.textContent = 'Done.';
-  bestDiv.textContent = `Best Coupon: ${response.best.code} | ${dPct}% off${dAbs}`;
+  bestDiv.textContent = `${response.best.code} — ${dPct}% off${dAbs}`;
       });
     } catch (e) {
       document.getElementById('status').textContent = 'Error applying coupons.';
