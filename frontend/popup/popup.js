@@ -14,6 +14,7 @@ const fmtPts = (p) => (CE.points ? CE.points.formatPoints(p) : `${p} points ($${
 // Localize all static labels marked with data-i18n (switches to the user's language).
 function localizeStatic() {
   document.querySelectorAll('[data-i18n]').forEach((el) => {
+    if (el.children.length > 0) return; // never wipe structured content (e.g. icon buttons)
     const key = el.getAttribute('data-i18n');
     const s = t(key);
     if (s && s !== key) el.textContent = s;
@@ -85,6 +86,8 @@ function enableAppTabs() {
   document.getElementById('rewards-tab-btn').disabled=false;
   document.getElementById('profile-tab-btn').disabled=false;
   document.getElementById('tabs').classList.remove('hidden-tabs');
+  const acct = document.getElementById('open-account');
+  if (acct) acct.style.display = '';
 }
 function disableAppTabs() {
   document.getElementById('coupons-tab-btn').disabled=true;
@@ -92,19 +95,23 @@ function disableAppTabs() {
   document.getElementById('profile-tab-btn').disabled=true;
   // Logged out: hide the tab bar entirely — the auth card is the whole screen.
   document.getElementById('tabs').classList.add('hidden-tabs');
+  const acct = document.getElementById('open-account');
+  if (acct) acct.style.display = 'none';
   switchTab('auth-tab');
 }
 
 // Log in / Sign up mode toggle (only one form visible at a time).
+// The design nests both field groups inside one <form id="login-form">:
+// we toggle #login-fields vs #signup-fields.
 function setAuthMode(mode) {
-  const login = document.getElementById('login-form');
+  const login = document.getElementById('login-fields') || document.getElementById('login-form');
   const signup = document.getElementById('signup-fields');
   const mLogin = document.getElementById('mode-login');
   const mSignup = document.getElementById('mode-signup');
   if (!login || !signup) return;
   const isLogin = mode === 'login';
-  login.style.display = isLogin ? 'block' : 'none';
-  signup.style.display = isLogin ? 'none' : 'block';
+  login.style.display = isLogin ? '' : 'none';
+  signup.style.display = isLogin ? 'none' : '';
   mLogin.classList.toggle('active', isLogin);
   mSignup.classList.toggle('active', !isLogin);
 }
@@ -196,6 +203,8 @@ function getCurrentTab() {
 function displayCoupons(coupons) {
   const couponList = document.getElementById('coupon-list');
   couponList.innerHTML = '';
+  const pill = document.getElementById('coupon-count-pill');
+  if (pill) pill.textContent = `${(coupons || []).length} found`;
   if (!coupons || coupons.length === 0) {
     document.getElementById('status').textContent = 'No coupons found.';
     return;
@@ -373,10 +382,11 @@ async function loadRewards() {
       else if (typeof raw === 'boolean') balVal = raw ? 1 : 0;
       else balVal = 0;
     }
-    // Hero balance: big points number + dollar equivalence (1 pt = $0.01).
+    // Hero balance: big points number, dollar equivalence in the money line (1 pt = $0.01).
     const usd = CE.points ? CE.points.pointsToDollars(balVal) : '$' + (balVal / 100).toFixed(2);
-    bal.innerHTML = `<div class="pts-big">${balVal.toLocaleString('en-US')}</div>` +
-                    `<div class="pts-usd">points = ${usd}</div>`;
+    bal.textContent = balVal.toLocaleString('en-US');
+    const money = document.getElementById('rewards-money');
+    if (money) money.textContent = `${usd} in rewards`;
     // Progress toward the 500-point ($5.00) redemption threshold.
     const goal = (CE.points && CE.points.REDEEM_THRESHOLD) || 500;
     const fill = document.getElementById('redeem-progress-fill');
@@ -390,10 +400,15 @@ async function loadRewards() {
     }
     const histDiv = document.getElementById('rewards-history');
     if (histDiv && j.data?.history) {
-      histDiv.innerHTML = '<h5>Rewards History</h5>' + j.data.history.slice(-5).map(h => {
-        const sign = h.points >= 0 ? '+' : '';
-        const usd = `$${(Math.abs(h.points) / 100).toFixed(2)}`;
-        return `<div class="hist-row">${new Date(h.createdAt).toLocaleDateString()} ${sign}${h.points} pts (${sign}${usd}) — ${h.reason}</div>`;
+      histDiv.innerHTML = j.data.history.slice(-5).reverse().map(h => {
+        const plus = h.points >= 0;
+        const sign = plus ? '+' : '−';
+        const hUsd = `$${(Math.abs(h.points) / 100).toFixed(2)}`;
+        const date = new Date(h.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        return `<div class="hist-row">` +
+          `<span class="hist-row__label">${h.reason}<em>${date}</em></span>` +
+          `<strong class="${plus ? 'is-plus' : ''}">${sign}${Math.abs(h.points)} (${sign}${hUsd})</strong>` +
+          `</div>`;
       }).join('');
     }
   } catch {}
@@ -471,6 +486,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const mSignup = document.getElementById('mode-signup');
   if (mLogin) mLogin.addEventListener('click', () => setAuthMode('login'));
   if (mSignup) mSignup.addEventListener('click', () => setAuthMode('signup'));
+  // Pressing Enter in the auth form submits the visible mode instead of reloading.
+  const authForm = document.getElementById('login-form');
+  if (authForm) authForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const signupVisible = document.getElementById('signup-fields')?.style.display !== 'none';
+    document.getElementById(signupVisible ? 'signup-btn' : 'login-btn')?.click();
+  });
+  // App-bar avatar -> account screen (the design has 3 tabs; account lives here).
+  const acctBtn = document.getElementById('open-account');
+  if (acctBtn) acctBtn.addEventListener('click', () => switchTab('auth-tab'));
   // Restore auth then load user-specific data
   restoreAuth().then(() => {
   loadReferralLinks();
@@ -538,10 +563,14 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
   const bestDiv = document.getElementById('best-coupon-content');
-  const dPct = response.best.discountPct || response.best.discount || '';
-  const dAbs = response.best.discountAbs ? ` (~$${response.best.discountAbs.toFixed(2)})` : '';
+  const dPct = response.best.discountPct || response.best.discount || 0;
+  const dAbs = response.best.discountAbs ? `−$${response.best.discountAbs.toFixed(2)}` : '';
   status.textContent = 'Done.';
-  bestDiv.textContent = `${response.best.code} — ${dPct}% off${dAbs}`;
+  bestDiv.innerHTML = `<div class="best__code"></div>` +
+    `<div class="best__meta"><span class="best__amount"></span><span class="best__desc"></span></div>`;
+  bestDiv.querySelector('.best__code').textContent = response.best.code || '';
+  bestDiv.querySelector('.best__amount').textContent = dAbs;
+  bestDiv.querySelector('.best__desc').textContent = dPct ? `${dPct}% off · applied automatically` : 'applied automatically';
       });
     } catch (e) {
       document.getElementById('status').textContent = 'Error applying coupons.';
@@ -689,10 +718,18 @@ document.addEventListener('DOMContentLoaded', () => {
           ul.innerHTML = '';
           const vals = Object.values(data || {});
           if (!vals.length) { status.textContent = 'No comparable products found.'; return; }
+          const cheapest = Math.min(...vals.map(v => Number(v.price) || Infinity));
           vals.forEach(entry => {
-            const li = document.createElement('li');
-            li.textContent = `${entry.webUrl || ''}: ${entry.price} ${entry.currency || ''}`;
-            ul.appendChild(li);
+            const row = document.createElement('div');
+            row.className = 'price-row';
+            const site = document.createElement('span');
+            site.textContent = entry.webUrl || '';
+            const price = document.createElement('strong');
+            price.textContent = `${entry.price} ${entry.currency || ''}`.trim();
+            if (Number(entry.price) === cheapest) price.classList.add('is-best');
+            row.appendChild(site);
+            row.appendChild(price);
+            ul.appendChild(row);
           });
           status.textContent = 'Comparison complete';
         } catch(e){ console.error('compare error', e); status.textContent='Compare failed'; }
@@ -897,10 +934,9 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const profile = await getProfile();
       document.getElementById('profile-info').innerHTML = `
-        <p><strong>First Name:</strong> ${profile.firstName || ''}</p>
-        <p><strong>Last Name:</strong> ${profile.lastName || ''}</p>
-        <p><strong>Email:</strong> ${profile.email || ''}</p>
-        <p><strong>Phone:</strong> ${profile.phoneNumber || ''}</p>
+        <div class="price-row"><span>Name</span><strong>${(profile.firstName || '') + ' ' + (profile.lastName || '')}</strong></div>
+        <div class="price-row"><span>Email</span><strong>${profile.email || ''}</strong></div>
+        <div class="price-row"><span>Phone</span><strong>${profile.phoneNumber || '—'}</strong></div>
       `;
       status.textContent = 'Profile loaded';
     } catch (e) {

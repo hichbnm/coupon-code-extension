@@ -1,215 +1,323 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CouponSaver</title>
-  <link rel="stylesheet" href="popup.css" />
+<meta charset="utf-8">
+<title>CouponSaver</title>
+<link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="app-header">
-    <img src="../icons/icon128.png" alt="CouponSaver logo" />
-    <div>
-      <div class="brand-name">Coupon<em>Saver</em></div>
-      <div class="tagline" data-i18n="tagline">Every coupon. Every store.</div>
+<div id="root">
+
+  <header class="app-bar">
+    <img class="app-bar__logo" src="../icons/icon128.png" alt="">
+    <div class="app-bar__name">
+      <span class="app-bar__title">CouponSaver</span>
+      <span class="app-bar__sub" data-i18n="tagline">Automatic coupons &amp; cashback</span>
     </div>
+    <span id="status" class="status">Ready</span>
+    <button class="app-bar__account" id="open-account" title="Account" type="button" style="display:none"></button>
   </header>
 
-  <div id="root">
-    <div id="tabs">
-      <button class="tab-btn active" data-tab="auth-tab" data-i18n="tabAccount">Account</button>
-      <button class="tab-btn" data-tab="coupons-tab" id="coupons-tab-btn" disabled data-i18n="tabCoupons">Coupons</button>
-      <button class="tab-btn" data-tab="rewards-tab" id="rewards-tab-btn" disabled data-i18n="tabRewards">Rewards</button>
-      <button class="tab-btn" data-tab="profile-tab" id="profile-tab-btn" disabled data-i18n="tabProfile">Profile</button>
-    </div>
-    <div id="status"></div>
+  <nav id="tabs" class="tabs hidden-tabs">
+    <button class="tab-btn active" id="coupons-tab-btn" data-tab="coupons-tab" data-i18n="tabCoupons" type="button">Coupons</button>
+    <button class="tab-btn" id="rewards-tab-btn" data-tab="rewards-tab" data-i18n="tabRewards" type="button">Rewards</button>
+    <button class="tab-btn" id="profile-tab-btn" data-tab="profile-tab" data-i18n="tabProfile" type="button">Profile</button>
+  </nav>
 
-    <!-- ============ Account ============ -->
-    <div class="tab-panel" id="auth-tab">
+  <main class="panels">
+
+    <!-- ============ AUTH ============ -->
+    <section id="auth-tab" class="tab-panel">
       <div id="auth-section">
+
         <div id="logged-out">
-          <div class="panel-box auth-card">
-            <div class="auth-hero">
-              <img src="../icons/icon128.png" alt="" />
-              <h3>Welcome to Coupon<em>Saver</em></h3>
-              <p>Log in to unlock coupons, points and free gifts.</p>
+          <div class="card card--auth">
+            <img class="auth__logo" src="../icons/icon128.png" alt="">
+            <h1 class="auth__title">Welcome to CouponSaver</h1>
+            <p class="auth__tagline">Find working coupons at checkout and earn points on every order.</p>
+
+            <div class="segmented" role="tablist">
+              <button class="mode-btn active" id="mode-login" data-i18n="login" type="button">Log in</button>
+              <button class="mode-btn" id="mode-signup" data-i18n="signup" type="button">Sign up</button>
             </div>
-            <div class="auth-toggle" role="tablist">
-              <button id="mode-login" class="mode-btn active" data-i18n="login">Log in</button>
-              <button id="mode-signup" class="mode-btn" data-i18n="signup">Sign up</button>
-            </div>
-            <div id="login-form" class="auth-form">
-              <input id="login-email" type="email" placeholder="Email" autocomplete="email" />
-              <input id="login-password" type="password" placeholder="Password" autocomplete="current-password" />
-              <button id="login-btn" class="btn-primary" style="width:100%;" data-i18n="login">Log in</button>
-            </div>
-            <div id="signup-fields" class="auth-form" style="display:none;">
-              <div class="field-row">
-                <input id="signup-first" type="text" placeholder="First name" autocomplete="given-name" />
-                <input id="signup-last" type="text" placeholder="Last name" autocomplete="family-name" />
+
+            <form id="login-form" autocomplete="on">
+              <div id="signup-fields" style="display:none">
+                <div class="field-row">
+                  <label class="field">
+                    <span class="field__label">First name</span>
+                    <input id="signup-first" type="text" placeholder="Jane" autocomplete="given-name">
+                  </label>
+                  <label class="field">
+                    <span class="field__label">Last name</span>
+                    <input id="signup-last" type="text" placeholder="Doe" autocomplete="family-name">
+                  </label>
+                </div>
+                <label class="field">
+                  <span class="field__label">Email</span>
+                  <input id="signup-email" type="email" placeholder="you@example.com" autocomplete="email">
+                </label>
+                <label class="field">
+                  <span class="field__label">Password</span>
+                  <input id="signup-password" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+                </label>
+                <button class="btn btn--primary btn--block" id="signup-btn" data-i18n="createAccount" type="button">Create account</button>
               </div>
-              <input id="signup-email" type="email" placeholder="Email" autocomplete="email" />
-              <input id="signup-password" type="password" placeholder="Password" autocomplete="new-password" />
-              <button id="signup-btn" class="btn-primary" style="width:100%;" data-i18n="createAccount">Create account</button>
-            </div>
+
+              <div id="login-fields">
+                <label class="field">
+                  <span class="field__label">Email</span>
+                  <input id="login-email" type="email" placeholder="you@example.com" autocomplete="email">
+                </label>
+                <label class="field">
+                  <span class="field__label">Password</span>
+                  <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password">
+                </label>
+                <button class="btn btn--primary btn--block" id="login-btn" data-i18n="login" type="button">Log in</button>
+              </div>
+            </form>
+
+            <p class="auth__note">Free forever. We never sell your personal data.</p>
           </div>
         </div>
-        <div id="logged-in" style="display:none;">
-          <div class="panel-box account-card">
-            <div class="account-row">
-              <div class="avatar" id="avatar-badge">👤</div>
-              <div>
-                <div class="account-label">Signed in as</div>
-                <div class="account-email" id="user-email"></div>
-              </div>
+
+        <div id="logged-in" style="display:none">
+          <div class="card account-row">
+            <div class="avatar" aria-hidden="true"></div>
+            <div class="account-row__meta">
+              <span class="account-row__label">Signed in as</span>
+              <span id="user-email" class="account-row__email"></span>
             </div>
-            <button id="logout-btn" style="width:100%;" data-i18n="logout">Log out</button>
+            <button class="btn btn--ghost btn--sm" id="logout-btn" data-i18n="logout" type="button">Log out</button>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- ============ Coupons ============ -->
-    <div class="tab-panel" id="coupons-tab" style="display:none;">
-      <button id="apply-coupons" data-i18n="applyCoupons">Apply coupons</button>
-      <div class="actions">
-        <button id="fetch-coupons" data-i18n="fetchCoupons">Find coupons</button>
-        <button id="add-watchlist" data-i18n="addWatchlist">Watch this item</button>
-        <button id="price-history" data-i18n="priceHistory">Price history</button>
-        <button id="compare-prices" data-i18n="comparePrices">Compare prices</button>
+      </div>
+    </section>
+
+    <!-- ============ COUPONS ============ -->
+    <section id="coupons-tab" class="tab-panel" style="display:none">
+
+      <button class="btn btn--primary btn--hero" id="apply-coupons" type="button">
+        <span class="btn__main" data-i18n="applyCoupons">Apply coupons</span>
+        <span class="btn__sub">Tests every code at checkout</span>
+      </button>
+
+      <div class="quick-grid">
+        <button class="quick" id="fetch-coupons" type="button">
+          <svg class="quick__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><line x1="15.5" y1="15.5" x2="20" y2="20"></line></svg>
+          <span data-i18n="fetchCoupons">Find coupons</span>
+        </button>
+        <button class="quick" id="add-watchlist" type="button">
+          <svg class="quick__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-4.5 0-7.5 6-7.5 6s3 6 7.5 6 7.5-6 7.5-6-3-6-7.5-6z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+          <span data-i18n="addWatchlist">Watch this item</span>
+        </button>
+        <button class="quick" id="price-history" type="button">
+          <svg class="quick__icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4,16 9,11 13,14 20,6"></polyline><line x1="4" y1="20" x2="20" y2="20"></line></svg>
+          <span data-i18n="priceHistory">Price history</span>
+        </button>
+        <button class="quick" id="compare-prices" type="button">
+          <svg class="quick__icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><path d="M5 9h14"></path><path d="M2.5 15 5 9l2.5 6z"></path><path d="M16.5 15 19 9l2.5 6z"></path></svg>
+          <span data-i18n="comparePrices">Compare prices</span>
+        </button>
       </div>
 
-      <div id="best-coupon" class="panel-box">
-        <h4 data-i18n="bestApplied">Best coupon applied</h4>
-        <div id="best-coupon-content"></div>
+      <div id="best-coupon" class="card card--best">
+        <div class="card__head">
+          <h2 class="card__title" data-i18n="bestApplied">Best coupon applied</h2>
+        </div>
+        <div id="best-coupon-content" class="best"></div>
       </div>
 
-      <div id="coupon-list-container" class="panel-box">
-        <h4 data-i18n="couponsHeader">Coupons for this site</h4>
-        <ul id="coupon-list"></ul>
+      <div id="coupon-list-container" class="card">
+        <div class="card__head">
+          <h2 class="card__title" data-i18n="couponsHeader">Coupons for this site</h2>
+          <span class="pill" id="coupon-count-pill">0 found</span>
+        </div>
+        <ul id="coupon-list" class="coupon-list"></ul>
       </div>
 
-      <div id="watchlist-container" class="panel-box">
-        <h4 data-i18n="yourWatchlist">Your watchlist</h4>
-        <ul id="watchlist-list" class="watchlist-list"></ul>
+      <div id="watchlist-container" class="card">
+        <div class="card__head">
+          <h2 class="card__title" data-i18n="yourWatchlist">Your watchlist</h2>
+        </div>
+        <ul class="watchlist-list" id="watchlist-list"></ul>
       </div>
 
-      <div id="price-history-container" class="panel-box">
-        <h4 data-i18n="priceHistory">Price history</h4>
+      <div id="price-history-container" class="card">
+        <div class="card__head">
+          <h2 class="card__title" data-i18n="priceHistory">Price history</h2>
+        </div>
         <canvas id="price-history-chart" width="300" height="120"></canvas>
-        <div id="price-history-list"></div>
+        <div id="price-history-list" class="rows"></div>
       </div>
 
-      <div id="compare-container" class="panel-box">
-        <h4 data-i18n="compareHeader">Price comparison</h4>
-        <ul id="compare-list"></ul>
+      <div id="compare-container" class="card">
+        <div class="card__head">
+          <h2 class="card__title" data-i18n="compareHeader">Price comparison</h2>
+        </div>
+        <div id="compare-list" class="rows"></div>
       </div>
 
-      <!-- Admin / power-user tools, collapsed by default -->
       <details class="advanced">
-        <summary>Advanced tools</summary>
-        <div class="actions" style="margin-top:8px;">
-          <button id="update-price">Update Price</button>
-          <button id="add-website">Add Website</button>
-          <button id="add-product">Add Product</button>
-        </div>
-        <div id="update-price-container" class="panel-box" style="display:none;">
-          <h4>Update Product Price</h4>
-          <input id="update-price-url" type="text" placeholder="Product URL" />
-          <input id="update-price-value" type="number" placeholder="New Price" />
-          <input id="update-price-currency" type="text" placeholder="Currency" />
-          <button id="submit-update-price">Update Price</button>
-        </div>
-        <div id="add-website-container" class="panel-box" style="display:none;">
-          <h4>Add New Website</h4>
-          <input id="add-website-url" type="text" placeholder="Website URL" />
-          <input id="add-website-cart-regex" type="text" placeholder="Cart Page Hit Regex" />
-          <input id="add-website-same-regex" type="text" placeholder="Same Website Check Regex" />
-          <input id="add-website-product-regex" type="text" placeholder="Product Page Hit Regex" />
-          <input id="add-website-link-regex" type="text" placeholder="Product Link Fetch Regex" />
-          <input id="add-website-coupon-input" type="text" placeholder="Cart Page Input Coupon Div" />
-          <input id="add-website-apply-btn" type="text" placeholder="Cart Page Apply Button Div" />
-          <input id="add-website-total-div" type="text" placeholder="Cart Page Total Amount Div" />
-          <input id="add-website-total-regex" type="text" placeholder="Cart Page Total Amount Fetch Regex" />
-          <input id="add-website-currency" type="text" placeholder="Currency" />
-          <button id="submit-add-website">Add Website</button>
-        </div>
-        <div id="add-product-container" class="panel-box" style="display:none;">
-          <h4>Add New Product</h4>
-          <input id="add-product-url" type="text" placeholder="Product URL" />
-          <input id="add-product-title" type="text" placeholder="Product Title" />
-          <input id="add-product-image" type="text" placeholder="Product Image URL" />
-          <input id="add-product-website" type="text" placeholder="Website URL" />
-          <input id="add-product-price" type="number" placeholder="Price" />
-          <input id="add-product-currency" type="text" placeholder="Currency" />
-          <button id="submit-add-product">Add Product</button>
-        </div>
-        <div id="referral-links-container" class="panel-box">
-          <h4>Referral Links</h4>
-          <ul id="referral-links"></ul>
-          <div id="add-referral" style="margin-top:8px;">
-            <input id="referral-title" type="text" placeholder="Referral title (optional)" />
-            <input id="referral-url" type="url" placeholder="Referral URL (https://...)" />
-            <button id="add-referral-btn" style="width:100%;">Add Referral Link</button>
+        <summary class="advanced__summary">
+          <span>Advanced tools</span>
+          <span class="advanced__chev" aria-hidden="true"></span>
+        </summary>
+        <div class="advanced__body">
+
+          <div class="advanced__actions">
+            <button class="btn btn--ghost btn--sm" id="update-price" type="button">Update price</button>
+            <button class="btn btn--ghost btn--sm" id="add-website" type="button">Add website</button>
+            <button class="btn btn--ghost btn--sm" id="add-product" type="button">Add product</button>
           </div>
+
+          <div id="update-price-container" class="subcard" style="display:none">
+            <h3 class="subcard__title">Update price</h3>
+            <input id="update-price-url" type="url" placeholder="Product URL">
+            <div class="field-row">
+              <input id="update-price-value" type="number" step="0.01" placeholder="Price">
+              <input id="update-price-currency" type="text" placeholder="USD">
+            </div>
+            <button class="btn btn--dark btn--block btn--sm" id="submit-update-price" type="button">Submit price</button>
+          </div>
+
+          <div id="add-website-container" class="subcard" style="display:none">
+            <h3 class="subcard__title">Add website</h3>
+            <input id="add-website-url" type="url" placeholder="Website URL">
+            <input id="add-website-cart-regex" type="text" placeholder="Cart page regex">
+            <input id="add-website-same-regex" type="text" placeholder="Same-page regex">
+            <input id="add-website-product-regex" type="text" placeholder="Product page regex">
+            <input id="add-website-link-regex" type="text" placeholder="Product link regex">
+            <input id="add-website-coupon-input" type="text" placeholder="Coupon input selector">
+            <input id="add-website-apply-btn" type="text" placeholder="Apply button selector">
+            <input id="add-website-total-div" type="text" placeholder="Order total selector">
+            <input id="add-website-total-regex" type="text" placeholder="Order total regex">
+            <input id="add-website-currency" type="text" placeholder="Currency (USD)">
+            <button class="btn btn--dark btn--block btn--sm" id="submit-add-website" type="button">Save website</button>
+          </div>
+
+          <div id="add-product-container" class="subcard" style="display:none">
+            <h3 class="subcard__title">Add product</h3>
+            <input id="add-product-url" type="url" placeholder="Product URL">
+            <input id="add-product-title" type="text" placeholder="Product title">
+            <input id="add-product-image" type="url" placeholder="Image URL">
+            <input id="add-product-website" type="text" placeholder="Website">
+            <div class="field-row">
+              <input id="add-product-price" type="number" step="0.01" placeholder="Price">
+              <input id="add-product-currency" type="text" placeholder="USD">
+            </div>
+            <button class="btn btn--dark btn--block btn--sm" id="submit-add-product" type="button">Save product</button>
+          </div>
+
+          <div id="referral-links-container" class="subcard">
+            <h3 class="subcard__title">Referral links</h3>
+            <input id="referral-title" type="text" placeholder="Title">
+            <input id="referral-url" type="url" placeholder="https://">
+            <button class="btn btn--dark btn--block btn--sm" id="add-referral-btn" type="button">Add referral link</button>
+            <ul id="referral-links" class="watchlist-list"></ul>
+          </div>
+
         </div>
       </details>
-    </div>
+    </section>
 
-    <!-- ============ Rewards ============ -->
-    <div class="tab-panel" id="rewards-tab" style="display:none;">
-      <div id="rewards-container" class="panel-box">
-        <div id="rewards-balance"></div>
-        <div class="redeem-progress">
-          <div class="progress-track"><div class="progress-fill" id="redeem-progress-fill"></div></div>
-          <div class="progress-label" id="redeem-progress-label"></div>
+    <!-- ============ REWARDS ============ -->
+    <section id="rewards-tab" class="tab-panel" style="display:none">
+      <div id="rewards-container">
+
+        <div class="card card--hero">
+          <span class="hero__label">Points balance</span>
+          <div id="rewards-balance" class="hero__value">0</div>
+          <div class="hero__money" id="rewards-money">$0.00 in rewards</div>
+
+          <div class="progress">
+            <div id="redeem-progress-fill" class="progress__fill" style="width:0%"></div>
+          </div>
+          <div id="redeem-progress-label" class="progress__label"></div>
         </div>
-        <button id="open-store" data-i18n="openStore">Free gifts store</button>
-        <button id="redeem-rewards">Redeem 10 points ($0.10)</button>
-        <button id="earn-demo">Earn Demo Points</button>
-        <div id="rewards-history"></div>
-      </div>
-      <div id="consent-container" style="display:none;" class="panel-box">
-        <p>This extension uses browsing data to find coupons & track affiliate links. We collect the items in your cart (name, price, time) to offer related free gifts. <a id="privacy-link" href="#" target="_blank">Privacy</a></p>
-        <button id="consent-accept">Accept</button>
-        <button id="consent-decline">Decline</button>
-      </div>
-    </div>
 
-    <!-- ============ Profile ============ -->
-    <div class="tab-panel" id="profile-tab" style="display:none;">
-      <div id="profile-container" class="panel-box">
-        <h4 data-i18n="tabProfile">Profile</h4>
-        <div id="profile-info"></div>
-        <button id="load-profile">Load Profile</button>
-        <button id="edit-profile">Edit Profile</button>
-        <div id="edit-profile-form" style="display:none;">
-          <input id="edit-first-name" type="text" placeholder="First Name" />
-          <input id="edit-last-name" type="text" placeholder="Last Name" />
-          <input id="edit-phone" type="text" placeholder="Phone Number" />
-          <button id="save-profile">Save</button>
-          <button id="cancel-edit">Cancel</button>
+        <div class="reward-actions">
+          <button class="btn btn--green btn--block" id="open-store" data-i18n="openStore" type="button">Free gifts store</button>
+          <div class="reward-actions__row">
+            <button class="btn btn--outline" id="redeem-rewards" type="button">Redeem 10 points ($0.10)</button>
+            <button class="btn btn--outline" id="earn-demo" type="button">Earn demo points</button>
+          </div>
         </div>
-        <button id="change-password-btn">Change Password</button>
-        <div id="change-password-form" style="display:none;">
-          <input id="old-password" type="password" placeholder="Old Password" />
-          <input id="new-password" type="password" placeholder="New Password" />
-          <button id="save-password">Save Password</button>
-          <button id="cancel-password">Cancel</button>
+
+        <div class="card">
+          <div class="card__head">
+            <h2 class="card__title">Recent activity</h2>
+          </div>
+          <div id="rewards-history" class="rows"></div>
         </div>
+
+        <div id="consent-container" class="card card--consent" style="display:none">
+          <p class="consent__text">This extension uses browsing data to find coupons &amp; track affiliate links. We collect the items in your cart (name, price, time) to offer related free gifts.</p>
+          <div class="consent__actions">
+            <button class="btn btn--primary btn--sm" id="consent-accept" type="button">Allow</button>
+            <button class="btn btn--ghost btn--sm" id="consent-decline" type="button">Not now</button>
+          </div>
+          <a id="privacy-link" href="#" class="link">Privacy policy</a>
+        </div>
+
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- shared logic modules (set window.__CE) must load before popup.js -->
-  <script src="../lib/points.js"></script>
-  <script src="../lib/i18n.js"></script>
-  <script type="module" src="popup.js"></script>
+    <!-- ============ PROFILE ============ -->
+    <section id="profile-tab" class="tab-panel" style="display:none">
+      <div id="profile-container">
 
-  <div id="toast" role="status" aria-live="polite"></div>
-  <!-- Always-visible affiliate disclosure (in-product surface, identical wording across all surfaces) -->
-  <div class="disclosure-footer">
-    Affiliate disclosure: merchants may pay us affiliate commissions.
-  </div>
+        <div class="card">
+          <div class="card__head">
+            <h2 class="card__title" data-i18n="tabProfile">Profile</h2>
+            <button class="btn btn--ghost btn--xs" id="load-profile" type="button">Refresh</button>
+          </div>
+          <div id="profile-info" class="rows"></div>
+          <div class="card__actions">
+            <button class="btn btn--outline btn--sm" id="edit-profile" type="button">Edit profile</button>
+            <button class="btn btn--ghost btn--sm" id="change-password-btn" type="button">Change password</button>
+          </div>
+        </div>
+
+        <div id="edit-profile-form" class="card" style="display:none">
+          <h2 class="card__title">Edit profile</h2>
+          <div class="field-row">
+            <label class="field"><span class="field__label">First name</span><input id="edit-first-name" type="text"></label>
+            <label class="field"><span class="field__label">Last name</span><input id="edit-last-name" type="text"></label>
+          </div>
+          <label class="field"><span class="field__label">Phone</span><input id="edit-phone" type="tel"></label>
+          <div class="card__actions">
+            <button class="btn btn--primary btn--sm" id="save-profile" type="button">Save changes</button>
+            <button class="btn btn--ghost btn--sm" id="cancel-edit" type="button">Cancel</button>
+          </div>
+        </div>
+
+        <div id="change-password-form" class="card" style="display:none">
+          <h2 class="card__title">Change password</h2>
+          <label class="field"><span class="field__label">Current password</span><input id="old-password" type="password"></label>
+          <label class="field"><span class="field__label">New password</span><input id="new-password" type="password"></label>
+          <div class="card__actions">
+            <button class="btn btn--primary btn--sm" id="save-password" type="button">Update password</button>
+            <button class="btn btn--ghost btn--sm" id="cancel-password" type="button">Cancel</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="disclosure">
+    <span data-i18n="disclosure">Affiliate disclosure: merchants may pay us affiliate commissions.</span>
+  </footer>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="../lib/points.js"></script>
+<script src="../lib/i18n.js"></script>
+<script type="module" src="popup.js"></script>
 </body>
 </html>
