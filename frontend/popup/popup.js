@@ -138,8 +138,11 @@ function switchTab(id) {
 // Ensure content script is injected & host permission granted for current tab
 async function ensureContentScript(tab) {
   try {
-    if (!tab || !tab.url || tab.url.startsWith('chrome://') || tab.url.startsWith('edge://')) return false;
+    if (!tab || !tab.url) return false;
     const urlObj = new URL(tab.url);
+    // Content scripts and host permissions only apply to real web pages —
+    // never chrome://, chrome-extension://, edge://, file://, about:, etc.
+    if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') return false;
     const hostParts = urlObj.hostname.split('.');
     const etld1 = hostParts.slice(-2).join('.');
     const wildcardPattern = `*://*.${etld1}/*`;
@@ -224,8 +227,10 @@ function displayCoupons(coupons) {
 async function fetchAndDisplayCouponsForTab() {
   try {
     const tab = await getCurrentTab();
-    const domain = tab && tab.url ? new URL(tab.url).hostname : null;
-    if (!domain) return;
+    if (!tab || !tab.url) return;
+    const urlObj = new URL(tab.url);
+    if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') return; // not a store page
+    const domain = urlObj.hostname;
     const coupons = await fetchCoupons(domain).catch(()=>[]);
     displayCoupons(coupons || []);
   } catch (e) {
@@ -858,10 +863,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!code) { status.textContent = 'Enter a coupon code.'; return; }
       setPending(btn, true);
       status.textContent = 'Submitting coupon...';
-  // Try to infer current domain from active tab
+  // Try to infer current domain from active tab (web pages only)
   const tab = await getCurrentTab();
-  const rawHost = tab && tab.url ? new URL(tab.url).hostname : 'unknown';
-  const domain = rawHost;
+  const tabUrl = tab && tab.url ? new URL(tab.url) : null;
+  if (!tabUrl || (tabUrl.protocol !== 'http:' && tabUrl.protocol !== 'https:')) {
+    status.textContent = 'Open a store page first, then submit the coupon.';
+    setPending(btn, false);
+    return;
+  }
+  const domain = tabUrl.hostname;
   // Try a few domain variants to ensure the WebsiteModel record exists or is created
   const variants = [domain];
   if (!domain.startsWith('www.')) variants.push('www.' + domain);
