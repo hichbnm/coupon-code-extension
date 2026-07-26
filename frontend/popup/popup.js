@@ -257,47 +257,118 @@ async function fetchCouponsFromContentScript() {
   }
 }
 
-function drawPriceHistory(points) {
+// Price history sparkline: 2px line + soft area fill, min/max labels, muted date
+// labels, DPR-sharp canvas, hover crosshair. Hidden entirely when there is no data
+// (the card's "Nothing here yet" empty state shows instead of a blank grey box).
+function drawPriceHistory(entries) {
   const canvas = document.getElementById('price-history-chart');
-  if (!canvas || !points.length) return;
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  // Robustly extract numeric prices from various possible shapes
-  const extractNumericFromEntry = (entry) => {
-    // recursively search values for first numeric
-    const stack = [entry];
-    while (stack.length) {
-      const cur = stack.shift();
-      if (cur == null) continue;
-      if (typeof cur === 'number' && Number.isFinite(cur)) return cur;
-      if (typeof cur === 'string' && cur.trim() !== '' && !Number.isNaN(Number(cur))) return Number(cur);
-      if (Array.isArray(cur)) { stack.push(...cur); continue; }
-      if (typeof cur === 'object') { stack.push(...Object.values(cur)); continue; }
+  if (!canvas) return;
+  const data = (entries || [])
+    .filter(e => e && Number.isFinite(Number(e.price)))
+    .map(e => ({ t: e.timestamp ? new Date(e.timestamp) : null, price: Number(e.price) }));
+  if (data.length < 2) { canvas.style.display = 'none'; return; }
+  canvas.style.display = 'block';
+  canvas._chartData = data;
+
+  const render = (hoverIdx = -1) => {
+    const dpr = window.devicePixelRatio || 1;
+    const cw = canvas.clientWidth || 300;
+    const ch = 120;
+    canvas.width = cw * dpr;
+    canvas.height = ch * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, cw, ch);
+
+    const padL = 8, padR = 8, padT = 18, padB = 18;
+    const plotW = cw - padL - padR, plotH = ch - padT - padB;
+    const prices = data.map(d => d.price);
+    let min = Math.min(...prices), max = Math.max(...prices);
+    if (min === max) { min -= 1; max += 1; }
+    const span = max - min;
+    min -= span * 0.08; max += span * 0.08;
+    const X = i => padL + (i / (data.length - 1)) * plotW;
+    const Y = p => padT + (1 - (p - min) / (max - min)) * plotH;
+
+    // recessive gridlines
+    ctx.strokeStyle = '#eeedea';
+    ctx.lineWidth = 1;
+    [0.25, 0.5, 0.75].forEach(f => {
+      const y = padT + f * plotH;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(cw - padR, y); ctx.stroke();
+    });
+
+    // area fill
+    const grad = ctx.createLinearGradient(0, padT, 0, ch - padB);
+    grad.addColorStop(0, 'rgba(229,50,45,0.14)');
+    grad.addColorStop(1, 'rgba(229,50,45,0)');
+    ctx.beginPath();
+    data.forEach((d, i) => { const x = X(i), y = Y(d.price); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.lineTo(X(data.length - 1), ch - padB); ctx.lineTo(X(0), ch - padB); ctx.closePath();
+    ctx.fillStyle = grad; ctx.fill();
+
+    // line
+    ctx.beginPath();
+    data.forEach((d, i) => { const x = X(i), y = Y(d.price); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.strokeStyle = '#e5322d'; ctx.lineWidth = 2;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+
+    // endpoint dot (2px surface ring)
+    const last = data.length - 1;
+    ctx.beginPath(); ctx.arc(X(last), Y(data[last].price), 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#e5322d'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#fbfaf8'; ctx.stroke();
+
+    // selective direct labels: min + max prices, text in ink tokens (not series color)
+    const fmt = p => '$' + p.toFixed(2);
+    const iMin = prices.indexOf(Math.min(...prices));
+    const iMax = prices.indexOf(Math.max(...prices));
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillStyle = '#4a4f59';
+    ctx.textAlign = iMax < data.length / 2 ? 'left' : 'right';
+    ctx.fillText(fmt(prices[iMax]), Math.min(Math.max(X(iMax), padL + 2), cw - padR - 2), Y(prices[iMax]) - 6);
+    ctx.textAlign = iMin < data.length / 2 ? 'left' : 'right';
+    ctx.fillText(fmt(prices[iMin]), Math.min(Math.max(X(iMin), padL + 2), cw - padR - 2), Y(prices[iMin]) + 13);
+
+    // muted first/last date labels
+    const dFmt = d => d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+    ctx.font = '500 9.5px system-ui, sans-serif';
+    ctx.fillStyle = '#9a9fa9';
+    ctx.textAlign = 'left'; ctx.fillText(dFmt(data[0].t), padL, ch - 5);
+    ctx.textAlign = 'right'; ctx.fillText(dFmt(data[last].t), cw - padR, ch - 5);
+
+    // hover crosshair + tooltip
+    if (hoverIdx >= 0) {
+      const hx = X(hoverIdx), hy = Y(data[hoverIdx].price);
+      ctx.strokeStyle = 'rgba(22,24,29,.25)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, ch - padB); ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#e5322d'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      const label = `${dFmt(data[hoverIdx].t)} · ${fmt(data[hoverIdx].price)}`;
+      ctx.font = '600 10.5px system-ui, sans-serif';
+      const tw = ctx.measureText(label).width + 14;
+      const tx = Math.min(Math.max(hx - tw / 2, 2), cw - tw - 2);
+      ctx.fillStyle = 'rgba(22,24,29,.92)';
+      ctx.beginPath(); ctx.roundRect(tx, 2, tw, 18, 6); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(label, tx + tw / 2, 15);
     }
-    return NaN;
   };
 
-  const prices = points.map(p => extractNumericFromEntry(p)).filter(Number.isFinite);
-  if (!prices.length) return;
-  const min = Math.min(...prices), max = Math.max(...prices);
-  prices.forEach((price, i) => {
-    const x = (i / (prices.length - 1 || 1)) * (canvas.width - 10) + 5;
-    const y = canvas.height - ((price - min) / (max - min || 1)) * (canvas.height - 10) - 5;
-    ctx.fillStyle = '#ff9800';
-    ctx.beginPath();
-    ctx.arc(x,y,3,0,Math.PI*2);
-    ctx.fill();
-    if (i>0) {
-      const prevPrice = prices[i-1];
-      const prevX = ((i-1) / (prices.length - 1 || 1)) * (canvas.width - 10) + 5;
-      const prevY = canvas.height - ((prevPrice - min) / (max - min || 1)) * (canvas.height - 10) - 5;
-      ctx.strokeStyle = '#ffa726';
-      ctx.beginPath();
-      ctx.moveTo(prevX, prevY);
-      ctx.lineTo(x,y);
-      ctx.stroke();
-    }
-  });
+  canvas._chartRender = render; // refreshed per dataset so hover never uses stale data
+  render();
+  if (!canvas._chartWired) {
+    canvas._chartWired = true;
+    canvas.addEventListener('mousemove', (ev) => {
+      const d = canvas._chartData; if (!d || d.length < 2) return;
+      const rect = canvas.getBoundingClientRect();
+      const frac = (ev.clientX - rect.left - 8) / Math.max(1, rect.width - 16);
+      const idx = Math.round(Math.min(1, Math.max(0, frac)) * (d.length - 1));
+      canvas._chartRender(idx);
+    });
+    canvas.addEventListener('mouseleave', () => canvas._chartRender && canvas._chartRender());
+  }
 }
 
 async function loadReferralLinks() {
@@ -653,37 +724,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
           status.textContent = `Got ${raw.length} price points (${normalized.length} numeric)`;
 
+          const canvasEl = document.getElementById('price-history-chart');
+          const list = document.getElementById('price-history-list');
+          const mkRow = (label, value) => {
+            const row = document.createElement('div');
+            row.className = 'price-row';
+            const s = document.createElement('span'); s.textContent = label;
+            const v = document.createElement('strong'); v.textContent = value;
+            row.appendChild(s); row.appendChild(v);
+            return row;
+          };
+          if (list) list.innerHTML = '';
           if (normalized.length === 0) {
-            // Clear canvas and show a textual fallback of raw entries
-            const canvas = document.getElementById('price-history-chart'); if (canvas) { const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); }
-            const list = document.getElementById('price-history-list');
-            if (list) {
-              list.innerHTML = '';
-              if (!raw.length) {
-                list.textContent = '(no price history available)';
-              } else {
-                raw.forEach((r, i) => {
-                  const li = document.createElement('div');
-                  li.className = 'price-row';
-                  li.textContent = `${i+1}. ${JSON.stringify(r)}`;
-                  list.appendChild(li);
-                });
-              }
-            }
+            // No numeric data: hide the canvas so the card's empty state shows.
+            if (canvasEl) canvasEl.style.display = 'none';
           } else if (normalized.length < 2) {
-            // If only one point, show in list instead of chart
-            const canvas = document.getElementById('price-history-chart'); if (canvas) { const ctx = canvas.getContext('2d'); ctx.clearRect(0,0,canvas.width,canvas.height); }
-            const list = document.getElementById('price-history-list');
+            if (canvasEl) canvasEl.style.display = 'none';
             if (list) {
-              list.innerHTML = '';
-              const li = document.createElement('div');
-              li.className = 'price-row';
-              li.textContent = `Price: ${normalized[0].price} at ${new Date(normalized[0].timestamp).toLocaleDateString()}`;
-              list.appendChild(li);
+              const p = normalized[0];
+              list.appendChild(mkRow(new Date(p.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), `$${p.price.toFixed(2)}`));
             }
           } else {
-            // Plot normalized numeric entries (use only price values)
-            drawPriceHistory(normalized.map(n => n.price));
+            drawPriceHistory(normalized);
+            if (list) {
+              const prices = normalized.map(n => n.price);
+              const cur = prices[prices.length - 1];
+              const lo = Math.min(...prices);
+              const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+              list.appendChild(mkRow('Current', `$${cur.toFixed(2)}`));
+              list.appendChild(mkRow('Average', `$${avg.toFixed(2)}`));
+              const loRow = mkRow('Lowest', `$${lo.toFixed(2)}`);
+              if (cur <= lo) loRow.querySelector('strong').classList.add('is-best');
+              list.appendChild(loRow);
+            }
           }
         } catch(e){ console.error('Price history fetch/parse error', e); status.textContent='Price history error'; }
       });

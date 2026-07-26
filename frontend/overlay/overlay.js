@@ -38,43 +38,59 @@
 
     shadow.innerHTML = `
       <style>
-        *{box-sizing:border-box;}
-        .card{width:340px;font-family:system-ui,Arial,sans-serif;background:#fff;color:#1a1a1a;
-          border:1px solid #e0e0e0;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.2);
-          padding:14px 16px;position:relative;line-height:1.35;}
-        .x{position:absolute;top:6px;left:8px;font-size:13px;line-height:1;background:none;
-          border:none;cursor:pointer;color:#888;padding:2px 4px;}
-        .x:hover{color:#333;}
-        .brand{display:flex;align-items:center;gap:8px;font-weight:800;margin:2px 0 8px 16px;font-size:15px;letter-spacing:-.2px;}
-        .brand img{width:22px;height:22px;border-radius:6px;}
+        *{box-sizing:border-box;margin:0;padding:0;}
+        .card{width:340px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+          background:#fff;color:#16181d;border:1px solid #e7e6e3;border-radius:16px;
+          box-shadow:0 2px 6px rgba(22,24,29,.08),0 18px 44px rgba(22,24,29,.22);
+          padding:16px;position:relative;line-height:1.45;font-size:13px;}
+        .x{position:absolute;top:8px;left:10px;font-size:12px;line-height:1;background:none;
+          border:none;cursor:pointer;color:#9a9fa9;padding:3px 5px;border-radius:6px;}
+        .x:hover{color:#16181d;background:#f0efec;}
+        .brand{display:flex;align-items:center;gap:8px;font-weight:700;margin:0 0 10px 18px;
+          font-size:14px;letter-spacing:-.01em;}
+        .brand img{width:24px;height:24px;border-radius:7px;}
         .brand em{color:#e5322d;font-style:normal;}
-        .result{text-align:center;padding:18px 6px;}
-        .result .big{font-size:17px;font-weight:800;margin-bottom:6px;}
+        .result{text-align:center;padding:20px 8px 14px;}
+        .result .big{font-size:17px;font-weight:750;letter-spacing:-.01em;margin-bottom:6px;}
         .result.saved .big{color:#0a7d33;}
-        .result .sub{font-size:12px;color:#555;margin-bottom:12px;}
-        .result .ok{padding:10px 18px;border:none;border-radius:8px;background:#1a1a1a;color:#fff;
-          font-size:13px;font-weight:700;cursor:pointer;}
-        .headline{font-size:11px;color:#444;margin-bottom:8px;}
-        .found{font-size:15px;font-weight:600;margin-bottom:6px;}
-        .points{font-size:13px;margin:6px 0;}
-        .willget{font-size:12px;color:#0a7d33;margin-bottom:8px;}
-        .apply{width:100%;padding:12px;border:none;border-radius:8px;background:#e5322d;color:#fff;
-          font-size:13px;font-weight:700;cursor:pointer;}
-        .apply:hover{background:#c92a26;}
-        .banner{font-size:11px;color:#0a7d33;margin:6px 0;font-weight:600;}
-        .never{font-size:11px;color:#555;margin:8px 0;}
-        .footer{font-size:10px;color:#777;margin-top:8px;}
-        .disc{font-size:10px;color:#555;margin-top:6px;font-weight:600;}
-        .email{display:flex;gap:6px;margin-top:8px;}
-        .email input{flex:1;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:12px;}
-        .email button{padding:6px 10px;border:none;border-radius:6px;background:#1a73e8;color:#fff;cursor:pointer;}
-        .side{position:absolute;right:100%;top:20px;margin-right:6px;width:44px;height:auto;overflow:hidden;
-          background:#fffbe6;border:1px solid #f0e0a0;border-radius:8px;padding:8px;font-size:11px;
+        .result .sub{font-size:12px;font-weight:600;color:#0a7d33;margin-bottom:14px;}
+        .result .ok{padding:10px 22px;border:none;border-radius:10px;background:#16181d;color:#fff;
+          font-size:13px;font-weight:650;cursor:pointer;}
+        .result .ok:hover{background:#000;}
+        .headline{font-size:11px;color:#7b818d;margin-bottom:10px;text-wrap:pretty;}
+        .found{font-size:15px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px;}
+        .points{display:flex;justify-content:space-between;font-size:12px;color:#4a4f59;
+          background:#f6f5f2;border:1px solid #f0efec;border-radius:10px;padding:8px 10px;margin-bottom:4px;}
+        .points strong{color:#16181d;font-weight:650;}
+        .willget{display:flex;justify-content:space-between;font-size:12px;color:#0a7d33;font-weight:650;
+          background:rgba(10,125,51,.07);border:1px solid rgba(10,125,51,.15);border-radius:10px;
+          padding:8px 10px;margin-bottom:10px;}
+        .apply{width:100%;padding:13px 14px;border:none;border-radius:12px;background:#e5322d;color:#fff;
+          font-size:13.5px;font-weight:700;letter-spacing:-.005em;cursor:pointer;line-height:1.3;
+          box-shadow:0 1px 2px rgba(229,50,45,.28),0 6px 16px rgba(229,50,45,.22);
+          transition:background .15s,transform .08s;}
+        .apply:hover{background:#c8241f;}
+        .apply:active{transform:translateY(1px);}
+        .banner{font-size:11px;color:#0a7d33;margin:8px 0 0;font-weight:650;text-align:center;}
+        .never{font-size:11px;color:#7b818d;margin:10px 0 0;text-wrap:pretty;}
+        .footer{font-size:10px;color:#9a9fa9;margin-top:8px;text-wrap:pretty;}
+        .disc{font-size:10px;color:#7b818d;font-weight:600;margin-top:10px;padding-top:9px;
+          border-top:1px solid #f0efec;text-align:center;}
+        .email{display:flex;gap:6px;margin-top:10px;}
+        .email input{flex:1;padding:8px 10px;border:1px solid #e7e6e3;border-radius:9px;font-size:12px;
+          font-family:inherit;color:#16181d;outline:none;}
+        .email input:focus{border-color:#e5322d;box-shadow:0 0 0 3px rgba(229,50,45,.12);}
+        .emailbtn{padding:8px 14px;border:none;border-radius:9px;background:#16181d;color:#fff;
+          font-size:12px;font-weight:650;cursor:pointer;}
+        .emailbtn:hover{background:#000;}
+        .side{position:absolute;right:100%;top:22px;margin-right:8px;width:46px;overflow:hidden;
+          background:#fff;border:1px solid #e7e6e3;border-radius:12px;padding:9px;font-size:11px;
+          font-weight:600;color:#4a4f59;box-shadow:0 4px 14px rgba(22,24,29,.12);
           transition:width .2s ease;white-space:nowrap;cursor:default;}
         .side:hover{width:230px;white-space:normal;}
-        .side-list{margin:6px 0 0;padding-left:16px;display:none;}
+        .side-list{margin:8px 0 0;padding-left:16px;display:none;font-weight:500;color:#16181d;}
         .side:hover .side-list{display:block;}
-        .side-list li{margin:2px 0;}
+        .side-list li{margin:3px 0;}
       </style>
       <div class="card">
         <button class="x" title="close">&#10005;</button>
@@ -82,8 +98,8 @@
         <div class="brand">${opts.logoUrl ? `<img src="${opts.logoUrl}" alt=""/>` : ''}<span>Coupon<em>Saver</em></span></div>
         <div class="headline">${t('headlineCount', { count })}</div>
         <div class="found">${t('foundForCart')}</div>
-        <div class="points">Balance: ${points.formatPoints(opts.pointsBalance || 0)}</div>
-        <div class="willget">You will get: ${points.formatPoints(est.points)}</div>
+        <div class="points"><span>Your balance</span><strong>${points.formatPoints(opts.pointsBalance || 0)}</strong></div>
+        <div class="willget"><span>You will get</span><span>+${points.formatPoints(est.points)}</span></div>
         <button class="apply">${t('applyBtn')}</button>
         <div class="banner">Activate ~${ratePct}% back (&#8776;${perTen} per $10) — merchants pay us, you earn rewards.</div>
         <div class="never">${t('neverSuppress')}</div>
