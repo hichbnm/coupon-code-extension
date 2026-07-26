@@ -1,5 +1,19 @@
 # Deployment & Data Runbook (M4)
 
+## Quick local restart (verified working)
+Three terminals from the repo root (no Atlas needed — uses the local Mongo in `.mongo-data`):
+```powershell
+# 1) local MongoDB (keep open)
+node scripts/dev-mongo.js
+# 2) backend (keep open)
+$env:DATABASE_URL='mongodb://127.0.0.1:27017/couponext'; npm run dev
+# 3) mock store (keep open; 8080 is taken by NVIDIA Broadcast on this PC)
+npx http-server frontend/test/fixtures -p 8081 -s
+```
+Re-seed only if the DB is fresh: same `$env:DATABASE_URL` then `npm run seed:localtest`
+and `npm run seed:freegifts`. Extension: load `frontend/` unpacked; test page:
+http://localhost:8081/mock-cart.html (SAVE5 works, WELCOME10 fails).
+
 ## 1. MongoDB Atlas (free tier works for testing)
 1. Create a free cluster at cloud.mongodb.com.
 2. Create a DB user scoped to one database; copy the `mongodb+srv://…` connection string.
