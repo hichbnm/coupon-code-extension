@@ -1,5 +1,8 @@
 // i18n.js — runtime dictionary + locale selection for the injected overlay.
 // Pure module: no chrome/window/document at import time so Node can require() it.
+// Wrapped in an IIFE: classic content scripts share one global scope, so top-level
+// declarations would collide across lib files.
+(function () {
 
 const SUPPORTED = ['en', 'es', 'fr', 'de', 'pt', 'it'];
 
@@ -145,3 +148,5 @@ function t(key, locale, vars) {
 const api = { pickLocale, t, SUPPORTED, MESSAGES };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.__CE = Object.assign(window.__CE || {}, { i18n: api });
+
+})();

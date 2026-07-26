@@ -8,6 +8,9 @@
 //  - Cart-item change or store change clears activation; a fresh click is required.
 //
 // States: IDLE -> SHOWN -> APPLYING -> INJECTED ; plus CLOSED and (via clear) back to IDLE.
+// Wrapped in an IIFE: classic content scripts share one global scope, so top-level
+// declarations would collide across lib files.
+(function () {
 
 class GestureEngine {
   constructor({ onInject } = {}) {
@@ -68,3 +71,5 @@ class GestureEngine {
 const api = { GestureEngine };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.__CE = Object.assign(window.__CE || {}, { GestureEngine });
+
+})();

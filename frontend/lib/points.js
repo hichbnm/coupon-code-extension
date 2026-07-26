@@ -1,6 +1,9 @@
 // points.js — points-with-dollars formatting + earn estimate.
 // Pure module: no chrome/window/document access at import time so Node can require() it.
 // 1 point = $0.01. Every points display must also show dollars: "N points ($D.DD)".
+// Wrapped in an IIFE: classic content scripts share one global scope, so top-level
+// declarations would collide across lib files.
+(function () {
 
 const REDEEM_THRESHOLD = 500;
 
@@ -23,3 +26,5 @@ function estimateEarn({ cartTotal = 0, rate = 0, activationReward = 0 } = {}) {
 const api = { formatPoints, pointsToDollars, estimateEarn, REDEEM_THRESHOLD };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.__CE = Object.assign(window.__CE || {}, { points: api });
+
+})();

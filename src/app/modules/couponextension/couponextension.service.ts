@@ -57,10 +57,12 @@ const getCoupons = async (
     console.log(result);
   
     if (result.length === 0) {
+      // Empty result is not a server error — return an empty comparison set.
       return {
-        statusCode: 500,
-        success: false,
-        message: "No product found.",
+        statusCode: 200,
+        success: true,
+        message: 'No comparable products found.',
+        data: {},
       };
     }
   
