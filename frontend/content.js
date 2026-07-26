@@ -6,7 +6,7 @@
 // ---- Inline minimal API helpers ----
 const API_BASE = 'http://localhost:5000/api/v1'; // Use https tunnel (ngrok) in production to avoid mixed content on https pages.
 async function apiJson(url, opts={}) {
-  const res = await fetch(url, { credentials: 'include', ...opts });
+  const res = await fetch(url, opts);
   if (!res.ok) throw new Error('Request failed');
   return res.json();
 }
@@ -15,7 +15,7 @@ async function fetchCoupons(domain) {
     const r = await fetch(`${API_BASE}/couponextension/get-coupon`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+
       body: JSON.stringify({ url: domain })
     });
     if (!r.ok) return [];
@@ -28,7 +28,7 @@ async function saveCoupon(domain, code, description='') {
     await fetch(`${API_BASE}/couponextension/add-coupon`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+
       body: JSON.stringify({ websiteUrl: domain, couponTtile: code, couponText: description || code })
     });
   } catch {}
@@ -38,7 +38,7 @@ async function addToWatchlist(userId, product) {
     await fetch(`${API_BASE}/couponextension/add-product-touser`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+
   body: JSON.stringify({ userid: userId, productUrl: product.url, productTitle: product.title, productImage: product.image, price: product.price })
     });
   } catch {}
@@ -48,7 +48,7 @@ async function getPriceHistory(productUrl) {
     const r = await fetch(`${API_BASE}/couponextension/get-product-details`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+
       body: JSON.stringify({ productUrl })
     });
     if (!r.ok) return [];
@@ -61,7 +61,7 @@ async function comparePrices(title) {
     const r = await fetch(`${API_BASE}/couponextension/get-smiliar-products`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+
       body: JSON.stringify({ productTitle: title })
     });
     if (!r.ok) return {};
@@ -74,7 +74,7 @@ async function trackAffiliate(domain, productUrl) {
   await fetch(`${API_BASE}/couponextension/affiliate/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
+
       body: JSON.stringify({ domain, productUrl })
     });
   } catch {}

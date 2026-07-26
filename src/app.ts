@@ -9,7 +9,9 @@ const app: Application = express();
 
 const allowedURL = [config.extension_url];
 
-app.use(cors());
+// origin:true reflects the caller's origin (required instead of '*' whenever the
+// browser sends credentialed requests — '*' + credentials is hard-blocked by Chrome).
+app.use(cors({ origin: true, credentials: true }));
 
 // parser
 app.use(express.json());
