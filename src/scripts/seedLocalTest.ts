@@ -1,5 +1,5 @@
 // Seed a "localhost" test merchant so the overlay can be tested manually against
-// frontend/test/fixtures/mock-cart.html (served on http://localhost:8080).
+// frontend/test/fixtures/mock-cart.html (served on http://localhost:8081).
 // Run: npm run seed:localtest
 import mongoose from 'mongoose';
 import config from '../config';
@@ -22,7 +22,7 @@ async function main() {
       {
         $set: {
           url: host,
-          affiliateLink: 'http://localhost:8080/affiliate-landing.html',
+          affiliateLink: 'http://localhost:8081/affiliate-landing.html',
           rate: 0.05,
           couponList: COUPONS,
         },
